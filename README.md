@@ -2,7 +2,6 @@
 
 A developer tool for generating temporary webhook URLs, capturing incoming HTTP requests, inspecting them, replaying them, and verifying their HMAC signatures.
 
-> **Status:** MVP currently in the specification phase (v1.0). This README describes the intended MVP scope.
 
 ## Why This Project
 
