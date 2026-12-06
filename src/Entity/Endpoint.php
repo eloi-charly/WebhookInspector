@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\EndpointStatusEnum;
 use App\Repository\EndpointRepository;
 use App\Service\UuidGenerator;
 use Doctrine\ORM\Mapping as ORM;
@@ -17,7 +18,6 @@ class Endpoint
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private ?Uuid $id = null;
 
-
     #[ORM\Column(length: 255)]
     private ?string $name = null;
 
@@ -27,8 +27,8 @@ class Endpoint
     #[ORM\Column]
     private ?\DateTimeImmutable $expiresAt = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $status = null;
+    #[ORM\Column(length: 255, enumType: EndpointStatusEnum::class)]
+    private ?EndpointStatusEnum $status = null;
 
     public function getId(): ?Uuid
     {
@@ -71,12 +71,12 @@ class Endpoint
         return $this;
     }
 
-    public function getStatus(): ?string
+    public function getStatus(): ?EndpointStatusEnum
     {
         return $this->status;
     }
 
-    public function setStatus(string $status): static
+    public function setStatus(EndpointStatusEnum $status): static
     {
         $this->status = $status;
 

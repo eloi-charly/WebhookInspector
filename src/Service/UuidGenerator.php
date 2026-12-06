@@ -8,8 +8,8 @@ use Symfony\Component\Uid\UuidV7;
 
 class UuidGenerator extends AbstractIdGenerator
 {
-   public function generateId(EntityManagerInterface $em, object|null $entity): mixed
-   {
-       return new UuidV7();
-   }
+    public function generateId(EntityManagerInterface $em, ?object $entity): mixed
+    {
+        return new UuidV7();
+    }
 }
