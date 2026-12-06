@@ -1,0 +1,11 @@
+body {
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 14px;
+}
+
+.mono,
+pre,
+code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+}
