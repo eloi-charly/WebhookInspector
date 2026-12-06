@@ -23,6 +23,20 @@
         {% endif %}
     </head>
     <body>
-        {% block body %}{% endblock %}
+        <div class="app-shell">
+            <aside class="app-sidebar">
+                <a class="app-brand" href="{{ path('app_home') }}">Webhook Inspector</a>
+                <nav class="app-nav" aria-label="Navigation principale">
+                    <a class="app-nav-link" href="{{ path('app_home') }}" aria-current="page">Tableau de bord</a>
+                    <span class="app-nav-link app-nav-placeholder">Endpoints</span>
+                    <span class="app-nav-link app-nav-placeholder">Requêtes</span>
+                    <span class="app-nav-link app-nav-placeholder">Rejeux</span>
+                    <span class="app-nav-link app-nav-placeholder">HMAC</span>
+                </nav>
+            </aside>
+            <main class="app-main">
+                {% block body %}{% endblock %}
+            </main>
+        </div>
     </body>
 </html>
