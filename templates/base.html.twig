@@ -23,15 +23,34 @@
         {% endif %}
     </head>
     <body>
+        {% set current_route = app.request.attributes.get('_route') ?? '' %}
         <div class="app-shell">
             <aside class="app-sidebar">
                 <a class="app-brand" href="{{ path('app_home') }}">Webhook Inspector</a>
                 <nav class="app-nav" aria-label="Navigation principale">
-                    <a class="app-nav-link" href="{{ path('app_home') }}" aria-current="page">Tableau de bord</a>
-                    <span class="app-nav-link app-nav-placeholder">Endpoints</span>
-                    <span class="app-nav-link app-nav-placeholder">Requêtes</span>
-                    <span class="app-nav-link app-nav-placeholder">Rejeux</span>
-                    <span class="app-nav-link app-nav-placeholder">HMAC</span>
+                    <ul class="app-nav-list">
+                        <li>
+                            <a class="app-nav-link" href="{{ path('app_home') }}"{% if current_route == 'app_home' %} aria-current="page"{% endif %}>Tableau de bord</a>
+                        </li>
+                        <li>
+                            <a class="app-nav-link" href="{{ path('app_endpoint_index') }}"{% if current_route starts with 'app_endpoint_' %} aria-current="page"{% endif %}>Endpoints</a>
+                        </li>
+                        <li>
+                            <span class="app-nav-link app-nav-link--disabled" aria-disabled="true">
+                                Requêtes<span class="visually-hidden"> (bientôt disponible)</span>
+                            </span>
+                        </li>
+                        <li>
+                            <span class="app-nav-link app-nav-link--disabled" aria-disabled="true">
+                                Rejeux<span class="visually-hidden"> (bientôt disponible)</span>
+                            </span>
+                        </li>
+                        <li>
+                            <span class="app-nav-link app-nav-link--disabled" aria-disabled="true">
+                                HMAC<span class="visually-hidden"> (bientôt disponible)</span>
+                            </span>
+                        </li>
+                    </ul>
                 </nav>
             </aside>
             <main class="app-main">
