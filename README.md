@@ -27,3 +27,14 @@ Webhook Inspector provides a zero-configuration testing endpoint and a web inter
 3. View incoming requests in the web interface.
 4. Replay a request to your application or verify its HMAC signature.
 5. The endpoint expires automatically, and its associated data is subsequently deleted.
+
+## Frontend assets
+
+The interface assets are compiled with Webpack Encore. After installing the Composer dependencies, install the JavaScript dependencies and compile assets:
+
+```sh
+npm install
+npm run dev
+```
+
+Use `npm run watch` during development or `npm run build` for a production build.
