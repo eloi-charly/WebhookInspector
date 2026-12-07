@@ -1,0 +1,35 @@
+{% if body.format.value == 'empty' %}
+    <p class="empty-state">{{ empty_label|default('Aucun body.') }}</p>
+{% elseif body.format.value == 'binary' %}
+    <div class="app-note app-note--warning">
+        Contenu binaire non affichable dans l’interface. Le body a été conservé tel quel.
+    </div>
+{% elseif body.format.value == 'form' %}
+    {% if body.fields|length > 0 %}
+        <div class="table-scroll">
+            <table class="data-table request-key-value-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Clé</th>
+                        <th scope="col">Valeur</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, value in body.fields %}
+                        <tr>
+                            <td><code>{{ name }}</code></td>
+                            <td><code>{% if value is iterable %}{{ value|json_encode }}{% else %}{{ value }}{% endif %}</code></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Aucun champ exploitable.</p>
+    {% endif %}
+{% elseif body.format.value == 'invalid' %}
+    <pre class="replay-payload">{{ body.content }}</pre>
+    <p class="help-text">Le contenu n’est pas un JSON valide : il est affiché brut.</p>
+{% else %}
+    <pre class="replay-payload">{{ body.content }}</pre>
+{% endif %}

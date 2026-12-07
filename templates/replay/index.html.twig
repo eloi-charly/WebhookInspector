@@ -1,0 +1,161 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rejeux | Webhook Inspector{% endblock %}
+
+{% block body %}
+    {% set newReplayParams = filterRequest ? {'request': filterRequest.id} : {} %}
+    {% set resetParams = filterRequest ? {'request': filterRequest.id} : {} %}
+
+    <div class="requests-page">
+        <header class="dashboard-header dashboard-header--actions">
+            <div>
+                <h1>Rejeux</h1>
+                <p>
+                    {% if filterRequest %}
+                        Requête <span class="mono">{{ filterRequest.identifier }}</span> · {{ total }} rejeu{{ total > 1 ? 'x' : '' }}
+                    {% else %}
+                        {{ total }} rejeu{{ total > 1 ? 'x' : '' }} enregistré{{ total > 1 ? 's' : '' }}
+                    {% endif %}
+                </p>
+            </div>
+            <a class="btn btn-primary" href="{{ path('app_replay_new', newReplayParams) }}">Nouveau rejeu</a>
+        </header>
+
+        <section class="panel request-list-panel request-list-panel--wide" aria-labelledby="replays-list-title">
+            <h2 id="replays-list-title" class="visually-hidden">Rejeux exécutés</h2>
+            <div class="request-list-panel-body">
+                <form class="request-filters" method="get" action="{{ path('app_replay_index') }}">
+                    {% if filterRequest %}
+                        <input type="hidden" name="request" value="{{ filterRequest.id }}">
+                    {% endif %}
+
+                    <div class="request-filter-field request-filter-field--search">
+                        <label class="visually-hidden" for="replay-filter-search">Rechercher un rejeu</label>
+                        <input
+                            class="app-input"
+                            id="replay-filter-search"
+                            type="search"
+                            name="q"
+                            value="{{ filters.q }}"
+                            placeholder="Rechercher par identifiant, destination ou requête source"
+                        >
+                    </div>
+
+                    <div class="request-filter-field">
+                        <label class="visually-hidden" for="replay-filter-result">Résultat</label>
+                        <select class="app-input" id="replay-filter-result" name="result">
+                            <option value="">Tous les résultats</option>
+                            <option value="success"{% if filters.result == 'success' %} selected{% endif %}>Succès</option>
+                            <option value="http_error"{% if filters.result == 'http_error' %} selected{% endif %}>Erreur HTTP</option>
+                            <option value="failed"{% if filters.result == 'failed' %} selected{% endif %}>Erreur réseau</option>
+                            <option value="ssrf"{% if filters.result == 'ssrf' %} selected{% endif %}>Refusé (SSRF)</option>
+                        </select>
+                    </div>
+
+                    <div class="request-filter-field">
+                        <label class="visually-hidden" for="replay-filter-method">Méthode HTTP</label>
+                        <select class="app-input" id="replay-filter-method" name="method">
+                            <option value="">Toutes les méthodes</option>
+                            {% for httpMethod in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'] %}
+                                <option value="{{ httpMethod }}"{% if filters.method == httpMethod %} selected{% endif %}>{{ httpMethod }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="request-filter-field">
+                        <label class="visually-hidden" for="replay-filter-date">Date d’exécution</label>
+                        <input class="app-input" id="replay-filter-date" type="date" name="date" value="{{ filters.date }}">
+                    </div>
+
+                    <div class="request-filter-actions">
+                        <button class="btn btn-primary btn-small" type="submit">Filtrer</button>
+                        <a class="btn btn-small" href="{{ path('app_replay_index', resetParams) }}">Réinitialiser</a>
+                    </div>
+                </form>
+
+                {% if replays|length > 0 %}
+                    <div class="table-scroll">
+                        <table class="data-table request-table replay-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    {% if not filterRequest %}
+                                        <th scope="col">Requête source</th>
+                                    {% endif %}
+                                    <th scope="col">Destination</th>
+                                    <th scope="col">Méthode</th>
+                                    <th scope="col">Résultat</th>
+                                    <th scope="col">Durée</th>
+                                    <th scope="col">Exécuté le</th>
+                                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for replay in replays %}
+                                    {% set replayStatusClass = replay.responseStatus is null ? 'disabled' : (replay.responseStatus >= 500 ? 'error' : (replay.responseStatus >= 400 ? 'disabled' : 'active')) %}
+                                    <tr class="replay-row">
+                                        <td><a class="mono" href="{{ path('app_replay_show', {'id': replay.id}) }}">{{ replay.identifier }}</a></td>
+                                        {% if not filterRequest %}
+                                            <td>
+                                                {% if replay.capturedRequest %}
+                                                    <a class="table-action" href="{{ path('app_captured_request_show', {'id': replay.capturedRequest.id, 'tab': 'overview'}) }}">{{ replay.capturedRequest.identifier }}</a>
+                                                {% else %}
+                                                    —
+                                                {% endif %}
+                                            </td>
+                                        {% endif %}
+                                        <td><code class="replay-destination">{{ replay.destinationUrl }}</code></td>
+                                        <td><span class="method-badge method-{{ replay.method|lower }}">{{ replay.method }}</span></td>
+                                        <td>
+                                            {% if replay.error %}
+                                                <span class="status-badge status-error">{{ replay.errorType ? replay.errorType.label : 'Erreur' }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-{{ replayStatusClass }}">{{ replay.responseStatus ?? '—' }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><code>{{ replay.durationMs is not null ? replay.durationMs ~ ' ms' : '—' }}</code></td>
+                                        <td class="request-received">{{ replay.createdAt|time_ago }}</td>
+                                        <td class="table-actions request-actions-cell replay-actions-cell">
+                                            <a href="{{ path('app_replay_show', {'id': replay.id}) }}">Voir</a>
+                                            <a href="{{ path('app_replay_edit', {'id': replay.id}) }}">Modifier</a>
+                                            <button
+                                                class="table-action table-action--danger"
+                                                type="button"
+                                                data-delete-request
+                                                data-request-action="{{ path('app_replay_delete', {'id': replay.id}) }}"
+                                                data-request-token="{{ csrf_token('delete_replay' ~ replay.id) }}"
+                                                data-request-label="{{ replay.identifier }}"
+                                                data-request-meta="{{ replay.destinationUrl }} · {{ replay.method }} · {{ replay.errorType ? replay.errorType.label : (replay.responseStatus ?? '—') }}"
+                                            >Supprimer</button>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% import 'captured_request/_pagination.html.twig' as pagination %}
+                    {{ pagination.render(paginationRoute, paginationRouteParams, page, perPage, total, 'plus récents en premier') }}
+                {% else %}
+                    <p class="empty-state">Aucun rejeu ne correspond à ces filtres.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <dialog class="confirm-dialog" id="delete-request-dialog" aria-labelledby="delete-replay-title">
+        <form class="confirm-dialog-card" method="post" data-delete-form>
+            <h2 id="delete-replay-title">Supprimer ce rejeu ?</h2>
+            <p>
+                Le rejeu <strong data-delete-label></strong> sera supprimé de l’historique.
+                La requête capturée d’origine reste inchangée.
+            </p>
+            <p class="mono replay-delete-meta" data-delete-meta></p>
+            <input type="hidden" name="_token" value="" data-delete-token>
+            <div class="confirm-dialog-actions">
+                <button class="btn" type="button" data-dialog-close>Annuler</button>
+                <button class="btn btn-danger" type="submit">Supprimer</button>
+            </div>
+        </form>
+    </dialog>
+{% endblock %}

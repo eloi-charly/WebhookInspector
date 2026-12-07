@@ -1,0 +1,41 @@
+{% set showReset = show_reset|default(false) %}
+
+{{ form_start(form, {
+    'attr': {
+        'class': 'request-form',
+        'novalidate': 'novalidate',
+        'data-replay-form': '',
+        'data-original-method': form.method.vars.value,
+        'data-original-destination': form.destinationUrl.vars.value,
+        'data-original-headers': form.headers.vars.value,
+        'data-original-body': form.body.vars.value
+    }
+}) }}
+    {{ form_errors(form) }}
+
+    {% if form.capturedRequest is defined %}
+        {{ form_row(form.capturedRequest) }}
+    {% endif %}
+
+    <div class="request-form-grid request-form-grid--two">
+        {{ form_row(form.method) }}
+        {{ form_row(form.destinationUrl) }}
+    </div>
+
+    {{ form_row(form.headers) }}
+    {{ form_row(form.body) }}
+
+    <div class="app-note app-note--warning replay-warning">
+        <p>Destinations locales ou privées et redirections bloquées (protection SSRF). Délai maximal : 10 s.</p>
+    </div>
+
+    <span class="status-badge status-expired replay-modified-badge" data-modified-badge hidden>Modifié par rapport à l’original</span>
+
+    <div class="request-form-actions">
+        <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+        {% if showReset %}
+            <button class="btn" type="button" data-replay-reset>Rétablir l’original</button>
+        {% endif %}
+        <a class="btn" href="{{ cancel_url }}">Annuler</a>
+    </div>
+{{ form_end(form) }}

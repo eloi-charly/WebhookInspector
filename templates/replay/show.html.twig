@@ -1,0 +1,189 @@
+{% extends 'base.html.twig' %}
+
+{% set responseStatusClass = replay.responseStatus is null ? 'disabled' : (replay.responseStatus >= 500 ? 'error' : (replay.responseStatus >= 400 ? 'disabled' : 'active')) %}
+{% set listParams = replay.capturedRequest ? {'request': replay.capturedRequest.id} : {} %}
+
+{% block title %}{{ replay.identifier }} | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="request-detail-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_replay_index') }}">Rejeux</a></li>
+                {% if replay.capturedRequest %}
+                    <li><a href="{{ path('app_captured_request_show', {'id': replay.capturedRequest.id, 'tab': 'overview'}) }}"><span class="mono">{{ replay.capturedRequest.identifier }}</span></a></li>
+                {% endif %}
+                <li><span aria-current="page"><span class="mono">{{ replay.identifier }}</span></span></li>
+            </ol>
+        </nav>
+
+        <header class="request-detail-header">
+            <div class="request-detail-title">
+                <div class="request-title-row">
+                    <h1>Détail du rejeu <span class="mono">{{ replay.identifier }}</span></h1>
+                    {% if replay.error %}
+                        <span class="status-badge status-error">{{ replay.errorType ? replay.errorType.label : 'Erreur' }}</span>
+                    {% else %}
+                        <span class="status-badge status-{{ responseStatusClass }}">{{ replay.responseStatus ?? '—' }}</span>
+                    {% endif %}
+                </div>
+                <p>
+                    Exécuté le {{ replay.createdAt ? replay.createdAt|date('d/m/Y à H:i:s') : '—' }}
+                    {% if replay.capturedRequest %}
+                        · requête source <a href="{{ path('app_captured_request_show', {'id': replay.capturedRequest.id, 'tab': 'overview'}) }}"><span class="mono">{{ replay.capturedRequest.identifier }}</span></a>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="request-detail-header-actions">
+                <a class="btn btn-primary" href="{{ path('app_replay_edit', {'id': replay.id}) }}">Modifier et rejouer</a>
+                <form
+                    class="inline-form"
+                    method="post"
+                    action="{{ path('app_replay_delete', {'id': replay.id}) }}"
+                    data-confirm="Supprimer ce rejeu ? Cette action est définitive."
+                >
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete_replay' ~ replay.id) }}">
+                    <button class="btn btn-danger" type="submit">Supprimer</button>
+                </form>
+            </div>
+        </header>
+
+        {% if replay.error %}
+            <div class="app-note app-note--warning replay-error-note" role="status">
+                <p><strong>{{ replay.errorType ? replay.errorType.label : 'Erreur' }}.</strong> {{ replay.error }}</p>
+            </div>
+        {% endif %}
+
+        <div class="replay-detail-grid">
+            <section class="app-card replay-detail-card" aria-labelledby="replay-request-title">
+                <div class="body-heading">
+                    <h2 id="replay-request-title">Requête envoyée</h2>
+                    <span class="method-badge method-{{ replay.method|lower }}">{{ replay.method }}</span>
+                </div>
+
+                <dl class="replay-meta">
+                    <div>
+                        <dt>Destination</dt>
+                        <dd><code>{{ replay.destinationUrl }}</code></dd>
+                    </div>
+                    <div>
+                        <dt>Méthode</dt>
+                        <dd><code>{{ replay.method }}</code></dd>
+                    </div>
+                </dl>
+
+                <div>
+                    <h3 class="replay-section-title">Headers</h3>
+                    {% if presented.requestHeaders|length > 0 %}
+                        <div class="table-scroll">
+                            <table class="data-table request-key-value-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Header</th>
+                                        <th scope="col">Valeur</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for header in presented.requestHeaders %}
+                                        <tr>
+                                            <td><code>{{ header.name }}</code></td>
+                                            <td>
+                                                <code>{{ header.value }}</code>
+                                                {% if header.sensitive %}
+                                                    <span class="status-badge status-expired">masqué</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="empty-state">Aucun header envoyé.</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <h3 class="replay-section-title">Body</h3>
+                    {% include 'replay/_formatted_body.html.twig' with {
+                        'body': presented.requestBody,
+                        'empty_label': 'Aucun body envoyé.'
+                    } only %}
+                </div>
+            </section>
+
+            <section class="app-card replay-detail-card" aria-labelledby="replay-response-title">
+                <div class="body-heading">
+                    <h2 id="replay-response-title">Réponse reçue</h2>
+                    {% if not replay.error %}
+                        <span class="status-badge status-{{ responseStatusClass }}">{{ replay.responseStatus ?? '—' }}</span>
+                    {% endif %}
+                </div>
+
+                <dl class="replay-meta">
+                    <div>
+                        <dt>Durée d’exécution</dt>
+                        <dd><code>{{ replay.durationMs is not null ? replay.durationMs ~ ' ms' : '—' }}</code></dd>
+                    </div>
+                    <div>
+                        <dt>Exécuté le</dt>
+                        <dd>{{ replay.createdAt ? replay.createdAt|date('d/m/Y à H:i:s') : '—' }}</dd>
+                    </div>
+                    {% if replay.capturedRequest %}
+                        <div class="replay-meta-wide">
+                            <dt>Requête source</dt>
+                            <dd><a href="{{ path('app_captured_request_show', {'id': replay.capturedRequest.id, 'tab': 'overview'}) }}"><span class="mono">{{ replay.capturedRequest.identifier }}</span></a></dd>
+                        </div>
+                    {% endif %}
+                </dl>
+
+                {% if replay.error %}
+                    <p class="empty-state">Aucune réponse HTTP n’a été reçue.</p>
+                {% else %}
+                    <div>
+                        <h3 class="replay-section-title">Headers</h3>
+                        {% if presented.responseHeaders|length > 0 %}
+                            <div class="table-scroll">
+                                <table class="data-table request-key-value-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Header</th>
+                                            <th scope="col">Valeur</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for header in presented.responseHeaders %}
+                                            <tr>
+                                                <td><code>{{ header.name }}</code></td>
+                                                <td>
+                                                    <code>{{ header.value }}</code>
+                                                    {% if header.sensitive %}
+                                                        <span class="status-badge status-expired">masqué</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="empty-state">Aucun header de réponse.</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <h3 class="replay-section-title">Body</h3>
+                        {% include 'replay/_formatted_body.html.twig' with {
+                            'body': presented.responseBody,
+                            'empty_label': 'La destination n’a renvoyé aucun body.'
+                        } only %}
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <div class="request-form-actions replay-back-actions">
+            <a class="btn" href="{{ path('app_replay_index', listParams) }}">Retour à l’historique</a>
+        </div>
+    </div>
+{% endblock %}
