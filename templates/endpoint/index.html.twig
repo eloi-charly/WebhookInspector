@@ -25,6 +25,7 @@
                             <th scope="col">Créé le</th>
                             <th scope="col">Expire le</th>
                             <th scope="col">Statut</th>
+                            <th scope="col">Req.</th>
                             <th scope="col"><span class="visually-hidden">Action</span></th>
                         </tr>
                     </thead>
@@ -39,6 +40,9 @@
                                         {{ endpoint.effectiveStatus.label }}
                                     </span>
                                 </td>
+                                <td>
+                                    <a class="table-action" href="{{ path('app_captured_request_index', {'endpoint': endpoint.id}) }}">{{ endpoint.requestCount }}</a>
+                                </td>
                                 <td class="table-actions">
                                     <a href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">Voir</a>
                                     <a href="{{ path('app_endpoint_edit', {'id': endpoint.id}) }}">Modifier</a>
@@ -46,7 +50,7 @@
                             </tr>
                         {% else %}
                             <tr>
-                                <td colspan="5">Aucun endpoint pour le moment.</td>
+                                <td colspan="6">Aucun endpoint pour le moment.</td>
                             </tr>
                         {% endfor %}
                     </tbody>

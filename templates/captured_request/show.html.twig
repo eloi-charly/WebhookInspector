@@ -1,0 +1,257 @@
+{% extends 'base.html.twig' %}
+
+{% set responseStatusClass = capturedRequest.responseStatus >= 500 ? 'error' : (capturedRequest.responseStatus >= 400 ? 'disabled' : 'active') %}
+
+{% block title %}{{ capturedRequest.identifier }} | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="request-detail-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_captured_request_index') }}">Requêtes</a></li>
+                <li><a href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">{{ endpoint.name }}</a></li>
+                <li><span aria-current="page">{{ capturedRequest.identifier }}</span></li>
+            </ol>
+        </nav>
+
+        <header class="request-detail-header">
+            <div class="request-detail-title">
+                <div class="request-title-row">
+                    <h1>Requête <span class="mono">{{ capturedRequest.identifier }}</span></h1>
+                    <span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span>
+                    <span class="status-badge status-{{ responseStatusClass }}">{{ capturedRequest.responseStatus }}</span>
+                </div>
+                <p>
+                    Endpoint <a href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">{{ endpoint.name }}</a>
+                    · Reçue le {{ capturedRequest.receivedAt ? capturedRequest.receivedAt|date('d/m/Y à H:i:s') : '—' }}
+                    · {{ capturedRequest.bodySize|format_bytes }}
+                </p>
+            </div>
+            <div class="request-detail-header-actions">
+                <a
+                    class="btn btn-primary"
+                    href="{{ path('app_captured_request_edit', {'id': capturedRequest.id}) }}"
+                >Modifier avant rejeu</a>
+                <a
+                    class="btn"
+                    href="{{ path('app_captured_request_index', {'endpoint': endpoint.id}) }}"
+                >Toutes les requêtes de l’endpoint</a>
+            </div>
+        </header>
+
+        <div class="request-inspector">
+            <aside class="panel request-list-panel" aria-labelledby="endpoint-requests-title">
+                <div class="panel-heading">
+                    <h2 id="endpoint-requests-title">Requêtes de l’endpoint</h2>
+                    <span>{{ total }}</span>
+                </div>
+                <div class="request-list-panel-body">
+                    {% include 'captured_request/_request_list.html.twig' with {
+                        'requests': requests,
+                        'total': total,
+                        'page': page,
+                        'perPage': perPage,
+                        'filters': filters,
+                        'filterAction': path('app_captured_request_show', {'id': capturedRequest.id}),
+                        'showEndpointFilter': false,
+                        'showEndpoint': false,
+                        'activeRequestId': capturedRequest.id,
+                        'paginationRoute': paginationRoute,
+                        'paginationRouteParams': paginationRouteParams
+                    } only %}
+                </div>
+            </aside>
+
+            <section class="app-card request-detail-panel" aria-label="Détail de la requête">
+                <nav class="request-tabs" aria-label="Sections de la requête">
+                    {% set tabs = {
+                        'body': 'Request Body',
+                        'overview': 'Overview',
+                        'headers': 'Headers',
+                        'query': 'Query Parameters'
+                    } %}
+                    {% for tabKey, tabLabel in tabs %}
+                        <a
+                            class="request-tab{% if tab == tabKey %} is-active{% endif %}"
+                            href="{{ path('app_captured_request_show', {'id': capturedRequest.id, 'tab': tabKey}) }}"
+                            {% if tab == tabKey %}aria-current="page"{% endif %}
+                        >{{ tabLabel }}</a>
+                    {% endfor %}
+                </nav>
+
+                <div class="request-tab-panel">
+                    {% if tab == 'overview' %}
+                        <dl class="request-meta-grid">
+                            <div>
+                                <dt>Identifiant</dt>
+                                <dd><code>{{ capturedRequest.identifier }}</code></dd>
+                            </div>
+                            <div>
+                                <dt>Méthode</dt>
+                                <dd><span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span></dd>
+                            </div>
+                            <div>
+                                <dt>Statut HTTP</dt>
+                                <dd><span class="status-badge status-{{ responseStatusClass }}">{{ capturedRequest.responseStatus }}</span></dd>
+                            </div>
+                            <div>
+                                <dt>Adresse IP</dt>
+                                <dd><code>{{ capturedRequest.ipAddress ?: '—' }}</code></dd>
+                            </div>
+                            <div>
+                                <dt>User-Agent</dt>
+                                <dd><code>{{ capturedRequest.userAgent ?: '—' }}</code></dd>
+                            </div>
+                            <div>
+                                <dt>Taille du body</dt>
+                                <dd><code>{{ capturedRequest.bodySize|format_bytes }}</code></dd>
+                            </div>
+                            <div>
+                                <dt>Type de contenu</dt>
+                                <dd><code>{{ capturedRequest.contentType ?: '—' }}</code></dd>
+                            </div>
+                            <div>
+                                <dt>Reçue le</dt>
+                                <dd>{{ capturedRequest.receivedAt ? capturedRequest.receivedAt|date('d/m/Y à H:i:s') : '—' }}</dd>
+                            </div>
+                            <div class="request-meta-wide">
+                                <dt>Chemin</dt>
+                                <dd><code class="request-path">{{ capturedRequest.path }}</code></dd>
+                            </div>
+                            <div class="request-meta-wide">
+                                <dt>Endpoint</dt>
+                                <dd><a href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">{{ endpoint.name }}</a></dd>
+                            </div>
+                        </dl>
+
+                        <section class="replay-history" aria-labelledby="request-replays-title">
+                            <div class="body-heading">
+                                <h2 id="request-replays-title">Rejeux{% if replayCount > 0 %} ({{ replayCount }}){% endif %}</h2>
+                                <a class="btn btn-small" href="{{ path('app_captured_request_edit', {'id': capturedRequest.id}) }}">Modifier et rejouer</a>
+                            </div>
+
+                            {% if replays is empty %}
+                                <p class="empty-state">Aucun rejeu enregistré pour cette requête.</p>
+                            {% else %}
+                                <div class="table-scroll">
+                                    <table class="data-table replay-table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Date</th>
+                                                <th scope="col">Méthode</th>
+                                                <th scope="col">Destination</th>
+                                                <th scope="col">Résultat</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for replay in replays %}
+                                                {% set replayStatusClass = replay.responseStatus is null ? 'disabled' : (replay.responseStatus >= 500 ? 'error' : (replay.responseStatus >= 400 ? 'disabled' : 'active')) %}
+                                                <tr>
+                                                    <td>{{ replay.createdAt ? replay.createdAt|time_ago : '—' }}</td>
+                                                    <td><span class="method-badge method-{{ replay.method|lower }}">{{ replay.method }}</span></td>
+                                                    <td><code class="replay-destination">{{ replay.destinationUrl }}</code></td>
+                                                    <td>
+                                                        {% if replay.error %}
+                                                            <span class="status-badge status-error">Erreur</span>
+                                                            <span class="replay-error">{{ replay.error }}</span>
+                                                        {% else %}
+                                                            <span class="status-badge status-{{ replayStatusClass }}">{{ replay.responseStatus }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% endif %}
+                        </section>
+                    {% elseif tab == 'headers' %}
+                        {% if presented.headers|length > 0 %}
+                            <div class="table-scroll">
+                                <table class="data-table request-key-value-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Header</th>
+                                            <th scope="col">Valeur</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for header in presented.headers %}
+                                            <tr>
+                                                <td><code>{{ header.name }}</code></td>
+                                                <td>
+                                                    <code>{{ header.value }}</code>
+                                                    {% if header.sensitive %}
+                                                        <span class="status-badge status-expired">masqué</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="empty-state">Aucun header enregistré.</p>
+                        {% endif %}
+                    {% elseif tab == 'query' %}
+                        {% if presented.queryParameters|length > 0 %}
+                            <div class="table-scroll">
+                                <table class="data-table request-key-value-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Clé</th>
+                                            <th scope="col">Valeur</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for parameter in presented.queryParameters %}
+                                            <tr>
+                                                <td><code>{{ parameter.name }}</code></td>
+                                                <td><code>{{ parameter.value }}</code></td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="empty-state">Aucun paramètre de requête.</p>
+                        {% endif %}
+                    {% else %}
+                        {% include 'captured_request/_body.html.twig' with {
+                            'body': presented.body,
+                            'capturedRequest': capturedRequest
+                        } only %}
+                    {% endif %}
+                </div>
+
+                <div class="request-actions">
+                    <button class="btn" type="button" data-copy-target="#copy-request-headers">Copier les headers</button>
+
+                    {% if presented.body.format.value != 'binary' and capturedRequest.body is not empty %}
+                        <button class="btn" type="button" data-copy-target="#copy-request-body">Copier le body</button>
+                    {% endif %}
+
+                    <button class="btn" type="button" data-copy-target="#copy-request-curl">Copier la requête</button>
+
+                    <form
+                        class="inline-form request-delete-form"
+                        method="post"
+                        action="{{ path('app_captured_request_delete', {'id': capturedRequest.id}) }}"
+                        data-confirm="Supprimer définitivement cette requête ?"
+                    >
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete_captured_request' ~ capturedRequest.id) }}">
+                        <button class="btn btn-danger" type="submit">Supprimer</button>
+                    </form>
+                </div>
+
+                <code id="copy-request-headers" class="visually-hidden">{{ presented.rawHeaders }}</code>
+                {% if presented.body.format.value != 'binary' and capturedRequest.body is not empty %}
+                    <code id="copy-request-body" class="visually-hidden">{{ capturedRequest.body }}</code>
+                {% endif %}
+                <code id="copy-request-curl" class="visually-hidden">{{ presented.curl }}</code>
+
+                <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
+            </section>
+        </div>
+    </div>
+{% endblock %}

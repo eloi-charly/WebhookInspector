@@ -7,6 +7,7 @@ use App\Enum\EndpointLifetimeEnum;
 use App\Enum\EndpointStatusEnum;
 use App\Form\CreateEndpointType;
 use App\Form\EndpointType;
+use App\Repository\CapturedRequestRepository;
 use App\Repository\EndpointRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -68,11 +69,34 @@ final class EndpointController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_endpoint_show', methods: ['GET'])]
-    public function show(Endpoint $endpoint): Response
+    public function show(Endpoint $endpoint, CapturedRequestRepository $capturedRequestRepository): Response
     {
         return $this->render('endpoint/show.html.twig', [
             'endpoint' => $endpoint,
+            'recentRequests' => $capturedRequestRepository->findRecent(10, $endpoint),
+            'requestCount' => $capturedRequestRepository->countByEndpoint($endpoint),
         ]);
+    }
+
+    #[Route('/{id}/requests/clear', name: 'app_endpoint_clear_requests', methods: ['POST'])]
+    public function clearRequests(
+        Request $request,
+        Endpoint $endpoint,
+        CapturedRequestRepository $capturedRequestRepository,
+    ): Response {
+        if (!$this->isCsrfTokenValid('clear_requests'.$endpoint->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        $deletedRequests = $capturedRequestRepository->deleteAllByEndpoint($endpoint);
+        $this->addFlash(
+            'success',
+            sprintf('%d requête%s supprimée%s.', $deletedRequests, $deletedRequests > 1 ? 's' : '', $deletedRequests > 1 ? 's' : ''),
+        );
+
+        return $this->redirectToRoute('app_endpoint_show', [
+            'id' => $endpoint->getId(),
+        ], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id}/toggle', name: 'app_endpoint_toggle', methods: ['POST'])]

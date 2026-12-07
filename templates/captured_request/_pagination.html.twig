@@ -1,0 +1,21 @@
+{% macro render(route, params, page, perPage, total, suffix = '') %}
+    {% set totalPages = max(1, (total / perPage)|round(0, 'ceil')) %}
+    {% set firstItem = total > 0 ? (page - 1) * perPage + 1 : 0 %}
+    {% set lastItem = min(total, page * perPage) %}
+    <div class="pagination">
+        <span class="pagination-info">{{ firstItem }}–{{ lastItem }} sur {{ total }}{% if suffix %} · {{ suffix }}{% endif %}</span>
+        <div class="pagination-actions">
+            {% if page > 1 %}
+                <a class="btn btn-small" href="{{ path(route, params|merge({'page': page - 1})) }}">Précédent</a>
+            {% else %}
+                <span class="btn btn-small" aria-disabled="true">Précédent</span>
+            {% endif %}
+            <span class="pagination-page">{{ page }} / {{ totalPages }}</span>
+            {% if page < totalPages %}
+                <a class="btn btn-small" href="{{ path(route, params|merge({'page': page + 1})) }}">Suivant</a>
+            {% else %}
+                <span class="btn btn-small" aria-disabled="true">Suivant</span>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}

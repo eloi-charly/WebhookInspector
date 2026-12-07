@@ -1,0 +1,56 @@
+{% if body.format.value == 'empty' %}
+    <p class="empty-state">Cette requête n’a pas de body.</p>
+{% elseif body.format.value == 'binary' %}
+    <div class="body-heading">
+        <h2>Contenu binaire</h2>
+        <span class="status-badge status-expired">non affichable</span>
+    </div>
+    <div class="app-note app-note--warning">
+        Contenu non affichable ({{ capturedRequest.bodySize|format_bytes }}). Il n’est pas interprété comme du texte.
+    </div>
+    <div class="body-actions">
+        <a class="btn" href="{{ path('app_captured_request_body', {'id': capturedRequest.id}) }}">Télécharger le body</a>
+    </div>
+{% elseif body.format.value == 'form' %}
+    <div class="body-heading">
+        <h2>Form URL Encoded</h2>
+        <span class="status-badge status-expired">x-www-form-urlencoded</span>
+    </div>
+    {% if body.fields|length > 0 %}
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Clé</th>
+                        <th scope="col">Valeur</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, value in body.fields %}
+                        <tr>
+                            <td><code>{{ name }}</code></td>
+                            <td><code>{% if value is iterable %}{{ value|json_encode }}{% else %}{{ value }}{% endif %}</code></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Aucun champ exploitable.</p>
+    {% endif %}
+{% elseif body.format.value == 'invalid' %}
+    <div class="body-heading">
+        <h2>JSON invalide</h2>
+        <span class="status-badge status-disabled">Format invalide</span>
+    </div>
+    <pre>{{ body.content }}</pre>
+    <p class="help-text">Le body est enregistré tel quel et affiché brut.</p>
+{% else %}
+    <div class="body-heading">
+        <h2>
+            {% if body.format.value == 'json' %}JSON{% elseif body.format.value == 'xml' %}XML{% else %}Body brut{% endif %}
+        </h2>
+        <span class="status-badge status-expired">{{ capturedRequest.contentType ?: body.format.value }}</span>
+    </div>
+    <pre>{{ body.content }}</pre>
+{% endif %}

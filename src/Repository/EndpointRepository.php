@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Endpoint;
+use App\Enum\EndpointStatusEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -22,6 +23,20 @@ class EndpointRepository extends ServiceEntityRepository
         if ($flush) {
             $this->getEntityManager()->flush();
         }
+    }
+
+    public function countActive(?\DateTimeImmutable $now = null): int
+    {
+        $now ??= new \DateTimeImmutable();
+
+        return (int) $this->createQueryBuilder('endpoint')
+            ->select('COUNT(endpoint.id)')
+            ->andWhere('endpoint.status = :active')
+            ->andWhere('endpoint.expiresAt IS NULL OR endpoint.expiresAt > :now')
+            ->setParameter('active', EndpointStatusEnum::ACTIVE)
+            ->setParameter('now', $now)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     //    /**

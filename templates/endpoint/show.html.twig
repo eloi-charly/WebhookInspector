@@ -109,6 +109,63 @@
             </section>
         </div>
 
+        <section class="app-card endpoint-history" aria-labelledby="endpoint-history-title">
+            <div class="endpoint-history-heading">
+                <div>
+                    <h2 id="endpoint-history-title">Historique</h2>
+                    <p class="help-text">{{ requestCount }} requête{{ requestCount > 1 ? 's' : '' }} capturée{{ requestCount > 1 ? 's' : '' }}</p>
+                </div>
+                <div class="endpoint-history-actions">
+                    {% if requestCount > 0 %}
+                        <form
+                            class="inline-form"
+                            method="post"
+                            action="{{ path('app_endpoint_clear_requests', {'id': endpoint.id}) }}"
+                            data-confirm="Supprimer définitivement toutes les requêtes de cet endpoint ?"
+                        >
+                            <input type="hidden" name="_token" value="{{ csrf_token('clear_requests' ~ endpoint.id) }}">
+                            <button class="btn btn-danger btn-small" type="submit">Vider l’historique</button>
+                        </form>
+                    {% endif %}
+                    <a class="btn btn-small" href="{{ path('app_captured_request_index', {'endpoint': endpoint.id}) }}">Voir toutes les requêtes</a>
+                </div>
+            </div>
+
+            {% if recentRequests|length > 0 %}
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Méthode</th>
+                                <th scope="col">Identifiant</th>
+                                <th scope="col">Reçue</th>
+                                <th scope="col">Taille</th>
+                                <th scope="col">Statut</th>
+                                <th scope="col"><span class="visually-hidden">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for capturedRequest in recentRequests %}
+                                {% set responseStatusClass = capturedRequest.responseStatus >= 500 ? 'error' : (capturedRequest.responseStatus >= 400 ? 'disabled' : 'active') %}
+                                <tr>
+                                    <td><span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span></td>
+                                    <td><code>{{ capturedRequest.identifier }}</code></td>
+                                    <td>{{ capturedRequest.receivedAt|time_ago }}</td>
+                                    <td>{{ capturedRequest.bodySize|format_bytes }}</td>
+                                    <td><span class="status-badge status-{{ responseStatusClass }}">{{ capturedRequest.responseStatus }}</span></td>
+                                    <td class="table-actions">
+                                        <a href="{{ path('app_captured_request_show', {'id': capturedRequest.id}) }}">Inspecter</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">Aucune requête capturée pour le moment. Envoyez un webhook à l’URL ci-dessus pour commencer.</p>
+            {% endif %}
+        </section>
+
         <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
     </div>
 {% endblock %}
