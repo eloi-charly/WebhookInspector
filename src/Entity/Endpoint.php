@@ -6,6 +6,8 @@ use App\Enum\EndpointAllowedMethodsEnum;
 use App\Enum\EndpointStatusEnum;
 use App\Repository\EndpointRepository;
 use App\Service\UuidGenerator;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -33,6 +35,24 @@ class Endpoint
 
     #[ORM\Column(length: 20, enumType: EndpointAllowedMethodsEnum::class, options: ['default' => 'ALL'])]
     private EndpointAllowedMethodsEnum $allowedMethods = EndpointAllowedMethodsEnum::ALL;
+
+    /**
+     * @var Collection<int, CapturedRequest>
+     */
+    #[ORM\OneToMany(
+        mappedBy: 'endpoint',
+        targetEntity: CapturedRequest::class,
+        cascade: ['remove'],
+        orphanRemoval: true,
+        fetch: 'EXTRA_LAZY',
+    )]
+    #[ORM\OrderBy(['receivedAt' => 'DESC', 'id' => 'DESC'])]
+    private Collection $capturedRequests;
+
+    public function __construct()
+    {
+        $this->capturedRequests = new ArrayCollection();
+    }
 
     public function getId(): ?Uuid
     {
@@ -97,6 +117,41 @@ class Endpoint
         $this->allowedMethods = $allowedMethods;
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, CapturedRequest>
+     */
+    public function getCapturedRequests(): Collection
+    {
+        return $this->capturedRequests;
+    }
+
+    public function addCapturedRequest(CapturedRequest $capturedRequest): static
+    {
+        if (!$this->capturedRequests->contains($capturedRequest)) {
+            $this->capturedRequests->add($capturedRequest);
+            $capturedRequest->setEndpoint($this);
+        }
+
+        return $this;
+    }
+
+    public function removeCapturedRequest(CapturedRequest $capturedRequest): static
+    {
+        if ($this->capturedRequests->removeElement($capturedRequest)) {
+            // Set the owning side to null (unless already changed).
+            if ($capturedRequest->getEndpoint() === $this) {
+                $capturedRequest->setEndpoint(null);
+            }
+        }
+
+        return $this;
+    }
+
+    public function getRequestCount(): int
+    {
+        return $this->capturedRequests->count();
     }
 
     public function isExpired(): bool

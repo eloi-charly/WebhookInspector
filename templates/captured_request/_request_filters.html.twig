@@ -1,0 +1,45 @@
+<form class="request-filters" method="get" action="{{ filterAction }}">
+    {% if showEndpointFilter|default(false) %}
+        <div class="request-filter-field">
+            <label class="visually-hidden" for="request-filter-endpoint">Endpoint</label>
+            <select class="app-input" id="request-filter-endpoint" name="endpoint">
+                <option value="">Tous les endpoints</option>
+                {% for endpointOption in endpoints|default([]) %}
+                    <option value="{{ endpointOption.id }}"{% if filterEndpointId|default('') == endpointOption.id %} selected{% endif %}>{{ endpointOption.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+
+    <div class="request-filter-field request-filter-field--search">
+        <label class="visually-hidden" for="request-filter-search">Rechercher par identifiant ou chemin</label>
+        <input
+            class="app-input"
+            id="request-filter-search"
+            type="search"
+            name="q"
+            value="{{ filters.q }}"
+            placeholder="Rechercher par identifiant ou chemin"
+        >
+    </div>
+
+    <div class="request-filter-field">
+        <label class="visually-hidden" for="request-filter-method">Méthode HTTP</label>
+        <select class="app-input" id="request-filter-method" name="method">
+            <option value="">Toutes les méthodes</option>
+            {% for httpMethod in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'] %}
+                <option value="{{ httpMethod }}"{% if filters.method == httpMethod %} selected{% endif %}>{{ httpMethod }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="request-filter-field">
+        <label class="visually-hidden" for="request-filter-date">Date de réception</label>
+        <input class="app-input" id="request-filter-date" type="date" name="date" value="{{ filters.date }}">
+    </div>
+
+    <div class="request-filter-actions">
+        <button class="btn btn-primary btn-small" type="submit">Filtrer</button>
+        <a class="btn btn-small" href="{{ filterAction }}">Réinitialiser</a>
+    </div>
+</form>

@@ -2,14 +2,32 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\CapturedRequest;
+use App\Entity\Endpoint;
+use App\Enum\EndpointAllowedMethodsEnum;
+use App\Enum\EndpointStatusEnum;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class HomeControllerTest extends WebTestCase
 {
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $schemaTool = new SchemaTool($entityManager);
+        $schemaTool->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+    }
+
     public function testIndex(): void
     {
-        $client = static::createClient();
-        $client->request('GET', '/');
+        $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.app-brand', 'Webhook Inspector');
@@ -19,29 +37,85 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorTextContains('section[aria-labelledby="requests-title"]', 'Dernières requêtes reçues');
     }
 
+    public function testDashboardShowsRealCapturedRequests(): void
+    {
+        $endpoint = $this->createEndpoint();
+        $this->createCapturedRequest($endpoint, 'POST', '{"event":"order.created"}');
+
+        $this->client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(1) strong', '1');
+        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(2) strong', '1');
+        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(3) strong', '1');
+        self::assertSelectorTextContains('.recent-panel', 'Shopify commandes');
+        self::assertSelectorTextContains('.recent-panel', 'POST');
+        self::assertSelectorTextContains('.recent-panel', '200');
+    }
+
     public function testSidebarUsesSemanticNavigationList(): void
     {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
         self::assertCount(5, $crawler->filter('aside.app-sidebar nav[aria-label="Navigation principale"] ul.app-nav-list > li'));
-        self::assertCount(3, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
+        self::assertCount(2, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
         self::assertCount(0, $crawler->filter('.app-nav-list a[href="#"]'));
+        self::assertCount(1, $crawler->filter('.app-nav-list a[href="/requests"]'));
     }
 
     public function testSidebarHighlightsCurrentPage(): void
     {
-        $client = static::createClient();
-
-        $crawler = $client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/');
         $active = $crawler->filter('.app-nav-list [aria-current="page"]');
         self::assertCount(1, $active);
         self::assertSame('Tableau de bord', trim($active->text()));
 
-        $crawler = $client->request('GET', '/endpoint/new');
+        $crawler = $this->client->request('GET', '/endpoint/new');
         $active = $crawler->filter('.app-nav-list [aria-current="page"]');
         self::assertCount(1, $active);
         self::assertSame('Endpoints', trim($active->text()));
+
+        $crawler = $this->client->request('GET', '/requests');
+        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
+        self::assertCount(1, $active);
+        self::assertSame('Requêtes', trim($active->text()));
+    }
+
+    private function createEndpoint(): Endpoint
+    {
+        $endpoint = (new Endpoint())
+            ->setName('Shopify commandes')
+            ->setAllowedMethods(EndpointAllowedMethodsEnum::ALL)
+            ->setCreatedAt(new \DateTimeImmutable('-1 minute'))
+            ->setExpiresAt(new \DateTimeImmutable('+1 hour'))
+            ->setStatus(EndpointStatusEnum::ACTIVE);
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($endpoint);
+        $entityManager->flush();
+
+        return $endpoint;
+    }
+
+    private function createCapturedRequest(Endpoint $endpoint, string $method, string $body): void
+    {
+        $capturedRequest = (new CapturedRequest())
+            ->setEndpoint($endpoint)
+            ->setMethod($method)
+            ->setPath('/webhooks/'.$endpoint->getId())
+            ->setHeader(['content-type' => ['application/json']])
+            ->setQueryParameters([])
+            ->setIpAddress('127.0.0.1')
+            ->setUserAgent('PHPUnit')
+            ->setBody($body)
+            ->setContentType('application/json')
+            ->setBodySize(\strlen($body))
+            ->setResponseStatus(200)
+            ->setReceivedAt(new \DateTimeImmutable());
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($capturedRequest);
+        $entityManager->flush();
     }
 }

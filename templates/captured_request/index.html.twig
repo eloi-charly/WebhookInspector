@@ -1,0 +1,134 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Requêtes capturées | Webhook Inspector{% endblock %}
+
+{% block body %}
+    {% set newRequestParams = filterEndpoint ? {'endpoint': filterEndpoint.id} : {} %}
+
+    <div class="requests-page">
+        <header class="dashboard-header dashboard-header--actions">
+            <div>
+                <h1>Requêtes capturées</h1>
+                <p>
+                    {% if filterEndpoint %}Endpoint : {{ filterEndpoint.name }} · {% endif %}
+                    {{ total }} requête{{ total > 1 ? 's' : '' }}
+                </p>
+            </div>
+            <a class="btn btn-primary" href="{{ path('app_captured_request_new', newRequestParams) }}">Nouvelle requête de test</a>
+        </header>
+
+        <section class="panel request-list-panel request-list-panel--wide" aria-labelledby="requests-list-title">
+            <h2 id="requests-list-title" class="visually-hidden">Requêtes capturées</h2>
+            <div class="request-list-panel-body">
+                {% include 'captured_request/_request_filters.html.twig' with {
+                    'filterAction': path('app_captured_request_index'),
+                    'filters': filters,
+                    'showEndpointFilter': true,
+                    'endpoints': endpoints,
+                    'filterEndpointId': filterEndpointId
+                } only %}
+
+                {% if requests|length > 0 %}
+                    <form
+                        class="request-bulk-form"
+                        method="post"
+                        action="{{ path('app_captured_request_bulk_delete', app.request.query.all) }}"
+                        data-bulk-form
+                        data-confirm="Supprimer définitivement les requêtes sélectionnées ?"
+                    >
+                        <input type="hidden" name="_token" value="{{ csrf_token('bulk_delete_captured_requests') }}">
+
+                        <div class="request-bulk-bar" data-bulk-bar hidden>
+                            <span data-bulk-count>0 requête sélectionnée</span>
+                            <button class="btn btn-danger btn-small" type="submit">Supprimer la sélection</button>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table request-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="request-select-cell">
+                                            <input type="checkbox" data-select-all aria-label="Tout sélectionner">
+                                        </th>
+                                        <th scope="col">Méthode</th>
+                                        <th scope="col">ID</th>
+                                        <th scope="col">Content-Type</th>
+                                        <th scope="col">Taille</th>
+                                        <th scope="col">Statut</th>
+                                        <th scope="col">Reçue</th>
+                                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for capturedRequest in requests %}
+                                        {% set responseStatusClass = capturedRequest.responseStatus >= 500 ? 'error' : (capturedRequest.responseStatus >= 400 ? 'disabled' : 'active') %}
+                                        <tr class="request-row">
+                                            <td class="request-select-cell">
+                                                <input
+                                                    type="checkbox"
+                                                    name="ids[]"
+                                                    value="{{ capturedRequest.id }}"
+                                                    class="request-select"
+                                                    aria-label="Sélectionner {{ capturedRequest.identifier }}"
+                                                >
+                                            </td>
+                                            <td>
+                                                <span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span>
+                                            </td>
+                                            <td>
+                                                <code>{{ capturedRequest.identifier }}</code>
+                                                {% if not filterEndpoint and capturedRequest.endpoint %}
+                                                    <span class="request-list-endpoint">{{ capturedRequest.endpoint.name }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td><code>{{ capturedRequest.contentType ?: '—' }}</code></td>
+                                            <td>{{ capturedRequest.bodySize|format_bytes }}</td>
+                                            <td>
+                                                <span class="status-badge status-{{ responseStatusClass }}">{{ capturedRequest.responseStatus }}</span>
+                                            </td>
+                                            <td class="request-received">{{ capturedRequest.receivedAt|time_ago }}</td>
+                                            <td class="table-actions request-actions-cell">
+                                                <a href="{{ path('app_captured_request_show', {'id': capturedRequest.id}) }}">Voir</a>
+                                                <a href="{{ path('app_captured_request_edit', {'id': capturedRequest.id}) }}">Modifier</a>
+                                                <button
+                                                    class="table-action table-action--danger"
+                                                    type="button"
+                                                    data-delete-request
+                                                    data-request-label="{{ capturedRequest.identifier }}"
+                                                    data-request-meta="{{ capturedRequest.method }} · {{ capturedRequest.bodySize|format_bytes }}"
+                                                    data-request-action="{{ path('app_captured_request_delete', app.request.query.all|merge({'id': capturedRequest.id})) }}"
+                                                    data-request-token="{{ csrf_token('delete_captured_request' ~ capturedRequest.id) }}"
+                                                >Supprimer</button>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </form>
+
+                    {% import 'captured_request/_pagination.html.twig' as pagination %}
+                    {{ pagination.render(paginationRoute, paginationRouteParams, page, perPage, total, 'plus récentes en premier') }}
+                {% else %}
+                    <p class="empty-state">Aucune requête ne correspond à ces filtres.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <dialog class="confirm-dialog" id="delete-request-dialog" aria-labelledby="delete-request-title">
+        <form class="confirm-dialog-card" method="post" data-delete-form>
+            <input type="hidden" name="_token" data-delete-token value="">
+            <h2 id="delete-request-title">Supprimer cette requête ?</h2>
+            <p>
+                La requête <span class="mono" data-delete-label></span>
+                (<span data-delete-meta></span>) et ses rejeux associés seront supprimés.
+                Cette action est définitive.
+            </p>
+            <div class="confirm-dialog-actions">
+                <button class="btn" type="button" data-dialog-close>Annuler</button>
+                <button class="btn btn-danger" type="submit">Supprimer</button>
+            </div>
+        </form>
+    </dialog>
+{% endblock %}

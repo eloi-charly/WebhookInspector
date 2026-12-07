@@ -12,26 +12,26 @@
         <section class="stats-grid" aria-label="Statistiques">
             <article class="metric-card">
                 <span>Endpoints actifs</span>
-                <strong>3</strong>
+                <strong>{{ activeEndpointCount }}</strong>
             </article>
             <article class="metric-card">
                 <span>Requêtes reçues</span>
-                <strong>128</strong>
+                <strong>{{ requestCount }}</strong>
             </article>
             <article class="metric-card">
                 <span>Reçues aujourd’hui</span>
-                <strong>24</strong>
+                <strong>{{ todayRequestCount }}</strong>
             </article>
             <article class="metric-card">
                 <span>Rejeux effectués</span>
-                <strong>9</strong>
+                <strong>0</strong>
             </article>
         </section>
 
         <section class="panel endpoints-panel" aria-labelledby="endpoints-title">
             <div class="panel-heading">
                 <h2 id="endpoints-title">Mes endpoints</h2>
-                <span>3 endpoints</span>
+                <span>{{ endpointCount }} endpoint{{ endpointCount > 1 ? 's' : '' }}</span>
             </div>
             <div class="table-scroll">
                 <table class="data-table">
@@ -46,38 +46,22 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <th scope="row">Shopify commandes</th>
-                            <td><code>/webhooks/wh_8f72a9c4e31d..</code></td>
-                            <td><span class="status-badge status-active">ACTIVE</span></td>
-                            <td>86</td>
-                            <td>03 déc. 14:20</td>
-                            <td><span class="table-action">Ouvrir</span></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Stripe paiements</th>
-                            <td><code>/webhooks/wh_2b91c07fa5e8..</code></td>
-                            <td><span class="status-badge status-active">ACTIVE</span></td>
-                            <td>42</td>
-                            <td>09 déc. 09:05</td>
-                            <td><span class="table-action">Ouvrir</span></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Test GitHub</th>
-                            <td><code>/webhooks/wh_c40d17e9b362..</code></td>
-                            <td><span class="status-badge status-disabled">DISABLED</span></td>
-                            <td>0</td>
-                            <td>02 déc. 18:00</td>
-                            <td><span class="table-action">Ouvrir</span></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Ancien test</th>
-                            <td><code>/webhooks/wh_91ae33d07c5b..</code></td>
-                            <td><span class="status-badge status-expired">EXPIRED</span></td>
-                            <td>11</td>
-                            <td>01 déc. 10:00</td>
-                            <td><span class="table-action">Ouvrir</span></td>
-                        </tr>
+                        {% for endpoint in endpoints %}
+                            <tr>
+                                <th scope="row">{{ endpoint.name }}</th>
+                                <td><code>{{ path('app_webhook_receive', {'id': endpoint.id}) }}</code></td>
+                                <td><span class="status-badge status-{{ endpoint.effectiveStatus.value|lower }}">{{ endpoint.effectiveStatus.label }}</span></td>
+                                <td>
+                                    <a class="table-action" href="{{ path('app_captured_request_index', {'endpoint': endpoint.id}) }}">{{ endpoint.requestCount }}</a>
+                                </td>
+                                <td>{{ endpoint.expiresAt ? endpoint.expiresAt|date('d/m/Y H:i') : 'Jamais' }}</td>
+                                <td><a class="table-action" href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">Ouvrir</a></td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6">Aucun endpoint pour le moment. <a href="{{ path('app_endpoint_new') }}">Créer un endpoint</a></td>
+                            </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>
@@ -86,20 +70,15 @@
         <section class="panel create-panel" aria-labelledby="create-endpoint-title">
             <h2 id="create-endpoint-title">Créer un endpoint</h2>
             <div class="create-fields">
-                <label for="endpoint-name">Nom</label>
-                <input id="endpoint-name" name="name" value="Mon nouvel endpoint" readonly>
-                <label for="endpoint-lifetime">Durée de vie</label>
-                <select id="endpoint-lifetime" name="lifetime" disabled>
-                    <option>24 heures (par défaut)</option>
-                </select>
-                <button type="button" disabled>Générer l’URL</button>
-                <p>Le token est généré de façon cryptographiquement sécurisée.</p>
+                <p>Générez une URL temporaire pour recevoir et inspecter des webhooks.</p>
+                <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
             </div>
         </section>
 
         <section class="panel recent-panel" aria-labelledby="requests-title">
             <div class="panel-heading">
                 <h2 id="requests-title">Dernières requêtes reçues</h2>
+                <a class="table-action" href="{{ path('app_captured_request_index') }}">Tout voir</a>
             </div>
             <div class="table-scroll">
                 <table class="data-table request-table">
@@ -114,30 +93,23 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td><span class="method-badge method-post">POST</span></td>
-                            <td>Shopify commandes</td>
-                            <td><code>application/json</code></td>
-                            <td>1,2 Ko</td>
-                            <td><span class="status-badge status-active">200</span></td>
-                            <td>il y a 2 min</td>
-                        </tr>
-                        <tr>
-                            <td><span class="method-badge method-get">GET</span></td>
-                            <td>Stripe paiements</td>
-                            <td>—</td>
-                            <td>0 o</td>
-                            <td><span class="status-badge status-active">200</span></td>
-                            <td>il y a 14 min</td>
-                        </tr>
-                        <tr>
-                            <td><span class="method-badge method-post">POST</span></td>
-                            <td>Stripe paiements</td>
-                            <td><code>application/xml</code></td>
-                            <td>3,8 Ko</td>
-                            <td><span class="status-badge status-active">200</span></td>
-                            <td>il y a 1 h</td>
-                        </tr>
+                        {% for capturedRequest in recentRequests %}
+                            {% set responseStatusClass = capturedRequest.responseStatus >= 500 ? 'error' : (capturedRequest.responseStatus >= 400 ? 'disabled' : 'active') %}
+                            <tr>
+                                <td><span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span></td>
+                                <td>
+                                    <a class="table-action" href="{{ path('app_captured_request_show', {'id': capturedRequest.id}) }}">{{ capturedRequest.endpoint.name }}</a>
+                                </td>
+                                <td><code>{{ capturedRequest.contentType ?: '—' }}</code></td>
+                                <td>{{ capturedRequest.bodySize|format_bytes }}</td>
+                                <td><span class="status-badge status-{{ responseStatusClass }}">{{ capturedRequest.responseStatus }}</span></td>
+                                <td>{{ capturedRequest.receivedAt|time_ago }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6">Aucune requête capturée pour le moment.</td>
+                            </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>

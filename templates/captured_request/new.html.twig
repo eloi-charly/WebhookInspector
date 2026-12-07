@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle requête de test | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="request-form-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_captured_request_index') }}">Requêtes</a></li>
+                <li><span aria-current="page">Nouvelle requête de test</span></li>
+            </ol>
+        </nav>
+
+        <header class="request-form-header">
+            <h1>Nouvelle requête de test</h1>
+            <p>Envoyez une requête vers votre endpoint pour la capturer, sans service externe.</p>
+        </header>
+
+        {% if not hasEndpoints %}
+            <section class="app-card request-form-card">
+                <p class="empty-state">Créez d’abord un endpoint pour pouvoir envoyer une requête de test.</p>
+                <div class="request-form-actions">
+                    <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+                    <a class="btn" href="{{ path('app_captured_request_index') }}">Annuler</a>
+                </div>
+            </section>
+        {% else %}
+            <section class="app-card request-form-card" aria-labelledby="test-request-title">
+                <h2 id="test-request-title" class="visually-hidden">Configuration de la requête de test</h2>
+
+                {{ form_start(form, {
+                    'attr': {
+                        'class': 'request-form',
+                        'novalidate': 'novalidate',
+                        'data-test-request-form': ''
+                    }
+                }) }}
+                    {{ form_errors(form) }}
+
+                    <div class="request-form-grid request-form-grid--two">
+                        {{ form_row(form.method) }}
+                        {{ form_row(form.endpoint) }}
+                    </div>
+
+                    {{ form_row(form.queryParameters) }}
+                    {{ form_row(form.headers) }}
+                    {{ form_row(form.body) }}
+
+                    <div class="request-size-hint">
+                        Taille : <span data-body-size>{{ form.body.vars.value|length }}</span> o · limite 1 Mo
+                    </div>
+
+                    <div class="request-form-actions">
+                        <button class="btn btn-primary" type="submit">Envoyer et capturer</button>
+                        <a class="btn" href="{{ path('app_captured_request_index') }}">Annuler</a>
+                    </div>
+                {{ form_end(form) }}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

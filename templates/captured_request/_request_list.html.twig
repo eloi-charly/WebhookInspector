@@ -1,0 +1,40 @@
+{% import 'captured_request/_pagination.html.twig' as pagination %}
+
+{% include 'captured_request/_request_filters.html.twig' with {
+    'filterAction': filterAction,
+    'filters': filters,
+    'showEndpointFilter': showEndpointFilter|default(false),
+    'endpoints': endpoints|default([]),
+    'filterEndpointId': filterEndpointId|default('')
+} only %}
+
+{% if requests|length > 0 %}
+    <ul class="request-list">
+        {% for capturedRequest in requests %}
+            {% set statusClass = capturedRequest.responseStatus >= 500 ? 'error' : (capturedRequest.responseStatus >= 400 ? 'disabled' : 'active') %}
+            <li>
+                <a
+                    class="request-list-item{% if activeRequestId|default(null) == capturedRequest.id %} is-active{% endif %}"
+                    href="{{ path('app_captured_request_show', {'id': capturedRequest.id}) }}"
+                    {% if activeRequestId|default(null) == capturedRequest.id %}aria-current="true"{% endif %}
+                >
+                    <span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span>
+                    <span class="request-list-main">
+                        <span class="request-list-identifier">{{ capturedRequest.identifier }}</span>
+                        {% if showEndpoint|default(false) and capturedRequest.endpoint %}
+                            <span class="request-list-endpoint">{{ capturedRequest.endpoint.name }}</span>
+                        {% endif %}
+                        <span class="request-list-meta">
+                            {{ capturedRequest.contentType ?: '—' }} · {{ capturedRequest.bodySize|format_bytes }} · {{ capturedRequest.receivedAt|time_ago }}
+                        </span>
+                    </span>
+                    <span class="status-badge status-{{ statusClass }}">{{ capturedRequest.responseStatus }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+
+    {{ pagination.render(paginationRoute, paginationRouteParams, page, perPage, total) }}
+{% else %}
+    <p class="empty-state">Aucune requête ne correspond à ces filtres.</p>
+{% endif %}

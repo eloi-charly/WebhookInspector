@@ -25,18 +25,21 @@ document.addEventListener('click', async (event) => {
         return;
     }
 
+    const originalLabel = button.dataset.copyOriginal ?? button.textContent;
+
     try {
-        await navigator.clipboard.writeText(target.textContent.trim());
+        await navigator.clipboard.writeText(target.textContent);
+        button.dataset.copyOriginal = originalLabel;
         button.textContent = 'Copié !';
 
         const status = document.querySelector('[data-copy-status]');
 
         if (status) {
-            status.textContent = 'URL copiée dans le presse-papiers.';
+            status.textContent = button.dataset.copyStatusMessage ?? 'Contenu copié dans le presse-papiers.';
         }
 
         window.setTimeout(() => {
-            button.textContent = 'Copier';
+            button.textContent = originalLabel;
 
             if (status) {
                 status.textContent = '';
@@ -46,3 +49,185 @@ document.addEventListener('click', async (event) => {
         // The browser can deny clipboard access.
     }
 });
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) {
+        return;
+    }
+
+    if (!window.confirm(form.dataset.confirm)) {
+        event.preventDefault();
+    }
+});
+
+const bulkForm = document.querySelector('[data-bulk-form]');
+
+if (bulkForm instanceof HTMLFormElement) {
+    const checkboxes = bulkForm.querySelectorAll('.request-select');
+    const selectAll = bulkForm.querySelector('[data-select-all]');
+    const bulkBar = bulkForm.querySelector('[data-bulk-bar]');
+    const bulkCount = bulkForm.querySelector('[data-bulk-count]');
+
+    const updateBulkSelection = () => {
+        let selectedCount = 0;
+
+        for (let index = 0; index < checkboxes.length; index += 1) {
+            if (checkboxes[index].checked) {
+                selectedCount += 1;
+            }
+        }
+
+        if (bulkBar) {
+            bulkBar.hidden = 0 === selectedCount;
+        }
+
+        if (bulkCount) {
+            bulkCount.textContent = `${selectedCount} requête${selectedCount > 1 ? 's' : ''} sélectionnée${selectedCount > 1 ? 's' : ''}`;
+        }
+
+        if (selectAll) {
+            selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+            selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+        }
+    };
+
+    for (let index = 0; index < checkboxes.length; index += 1) {
+        checkboxes[index].addEventListener('change', updateBulkSelection);
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener('change', () => {
+            for (let index = 0; index < checkboxes.length; index += 1) {
+                checkboxes[index].checked = selectAll.checked;
+            }
+            updateBulkSelection();
+        });
+    }
+
+    updateBulkSelection();
+}
+
+const deleteDialog = document.querySelector('#delete-request-dialog');
+
+if (deleteDialog && 'showModal' in deleteDialog) {
+    const deleteForm = deleteDialog.querySelector('[data-delete-form]');
+    const deleteToken = deleteDialog.querySelector('[data-delete-token]');
+    const deleteLabel = deleteDialog.querySelector('[data-delete-label]');
+    const deleteMeta = deleteDialog.querySelector('[data-delete-meta]');
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const trigger = event.target.closest('[data-delete-request]');
+
+        if (trigger) {
+            if (!(deleteForm instanceof HTMLFormElement) || !(deleteToken instanceof HTMLInputElement)) {
+                return;
+            }
+
+            deleteForm.action = trigger.dataset.requestAction ?? deleteForm.action;
+            deleteToken.value = trigger.dataset.requestToken ?? '';
+
+            if (deleteLabel) {
+                deleteLabel.textContent = trigger.dataset.requestLabel ?? '';
+            }
+
+            if (deleteMeta) {
+                deleteMeta.textContent = trigger.dataset.requestMeta ?? '';
+            }
+
+            deleteDialog.showModal();
+            deleteDialog.querySelector('button[type="submit"]')?.focus();
+
+            return;
+        }
+
+        if (event.target.closest('[data-dialog-close]')) {
+            deleteDialog.close();
+        }
+    });
+
+    deleteDialog.addEventListener('click', (event) => {
+        if (event.target === deleteDialog) {
+            deleteDialog.close();
+        }
+    });
+}
+
+const testRequestForm = document.querySelector('[data-test-request-form]');
+
+if (testRequestForm instanceof HTMLFormElement) {
+    const bodyField = testRequestForm.querySelector('textarea[name$="[body]"]');
+    const bodySize = testRequestForm.querySelector('[data-body-size]');
+
+    if (bodyField instanceof HTMLTextAreaElement && bodySize) {
+        const updateBodySize = () => {
+            bodySize.textContent = String(new TextEncoder().encode(bodyField.value).length);
+        };
+
+        bodyField.addEventListener('input', updateBodySize);
+        updateBodySize();
+    }
+}
+
+const replayForm = document.querySelector('[data-replay-form]');
+
+if (replayForm instanceof HTMLFormElement) {
+    const methodField = replayForm.querySelector('[name$="[method]"]');
+    const destinationField = replayForm.querySelector('[name$="[destinationUrl]"]');
+    const headersField = replayForm.querySelector('[name$="[headers]"]');
+    const bodyField = replayForm.querySelector('[name$="[body]"]');
+    const modifiedBadge = replayForm.querySelector('[data-modified-badge]');
+    const resetButton = document.querySelector('[data-replay-reset]');
+
+    const originalMethod = replayForm.dataset.originalMethod ?? '';
+    const originalDestination = replayForm.dataset.originalDestination ?? '';
+    const originalHeaders = replayForm.dataset.originalHeaders ?? '';
+    const originalBody = replayForm.dataset.originalBody ?? '';
+
+    const normalizeLineEndings = (value) => value.replace(/\r\n/g, '\n');
+
+    const updateModifiedState = () => {
+        if (!modifiedBadge) {
+            return;
+        }
+
+        modifiedBadge.hidden = methodField?.value === originalMethod
+            && destinationField?.value === originalDestination
+            && normalizeLineEndings(headersField?.value ?? '') === normalizeLineEndings(originalHeaders)
+            && normalizeLineEndings(bodyField?.value ?? '') === normalizeLineEndings(originalBody);
+    };
+
+    const replayFields = [methodField, destinationField, headersField, bodyField];
+
+    for (let index = 0; index < replayFields.length; index += 1) {
+        replayFields[index]?.addEventListener('input', updateModifiedState);
+        replayFields[index]?.addEventListener('change', updateModifiedState);
+    }
+
+    resetButton?.addEventListener('click', () => {
+        if (methodField) {
+            methodField.value = originalMethod;
+        }
+
+        if (destinationField) {
+            destinationField.value = originalDestination;
+        }
+
+        if (headersField) {
+            headersField.value = originalHeaders;
+        }
+
+        if (bodyField) {
+            bodyField.value = originalBody;
+        }
+
+        updateModifiedState();
+    });
+
+    updateModifiedState();
+}
