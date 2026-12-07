@@ -2,10 +2,14 @@
 
 namespace App\Dto;
 
+use App\Entity\CapturedRequest;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class ReplayData
 {
+    #[Assert\NotNull(message: 'Choisissez une requête source.')]
+    public ?CapturedRequest $capturedRequest = null;
+
     #[Assert\NotBlank(message: 'Choisissez une méthode HTTP.')]
     #[Assert\Choice(
         choices: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],

@@ -3,6 +3,9 @@
 namespace App\Form;
 
 use App\Dto\ReplayData;
+use App\Entity\CapturedRequest;
+use App\Repository\CapturedRequestRepository;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -19,6 +22,27 @@ final class ReplayType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        if ($options['show_source']) {
+            $builder->add('capturedRequest', EntityType::class, [
+                'class' => CapturedRequest::class,
+                'label' => 'Requête source',
+                'choice_label' => static fn (CapturedRequest $capturedRequest): string => sprintf(
+                    '%s · %s · %s · %s',
+                    $capturedRequest->getIdentifier(),
+                    $capturedRequest->getMethod() ?? '—',
+                    $capturedRequest->getEndpoint()?->getName() ?? 'Sans endpoint',
+                    $capturedRequest->getReceivedAt()?->format('d/m/Y H:i') ?? '—',
+                ),
+                'query_builder' => static fn (CapturedRequestRepository $repository) => $repository
+                    ->createQueryBuilder('captured_request')
+                    ->orderBy('captured_request.receivedAt', 'DESC')
+                    ->addOrderBy('captured_request.id', 'DESC'),
+                'placeholder' => 'Choisir une requête capturée',
+                'attr' => ['class' => 'app-input'],
+                'row_attr' => ['class' => 'app-field'],
+            ]);
+        }
+
         $builder
             ->add('method', ChoiceType::class, [
                 'label' => 'Méthode',
@@ -28,7 +52,7 @@ final class ReplayType extends AbstractType
             ])
             ->add('destinationUrl', TextType::class, [
                 'label' => 'URL de destination',
-                'help' => 'URL externe qui recevra le rejeu modifié.',
+                'help' => 'URL externe qui recevra le rejeu modifié. Les adresses locales, privées et réservées sont bloquées.',
                 'attr' => [
                     'class' => 'app-input app-input--mono',
                     'placeholder' => 'https://my-application.com/api/webhooks/orders',
@@ -39,6 +63,7 @@ final class ReplayType extends AbstractType
                 'label' => 'Headers',
                 'help' => 'Une ligne par header, au format Nom: valeur.',
                 'required' => false,
+                'empty_data' => '',
                 'attr' => [
                     'class' => 'app-input app-input--mono app-textarea',
                     'rows' => 5,
@@ -49,6 +74,7 @@ final class ReplayType extends AbstractType
             ->add('body', TextareaType::class, [
                 'label' => 'Body (modifié)',
                 'required' => false,
+                'empty_data' => '',
                 'attr' => [
                     'class' => 'app-input app-input--mono app-textarea',
                     'rows' => 8,
@@ -62,6 +88,8 @@ final class ReplayType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => ReplayData::class,
+            'show_source' => true,
         ]);
+        $resolver->setAllowedTypes('show_source', 'bool');
     }
 }
