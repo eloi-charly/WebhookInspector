@@ -1,0 +1,114 @@
+{% extends 'base.html.twig' %}
+
+{% set webhookUrl = url('app_webhook_receive', {'id': endpoint.id}) %}
+{% set effectiveStatus = endpoint.effectiveStatus %}
+{% set statusClass = effectiveStatus.value|lower %}
+{% set statusLabel = effectiveStatus.label %}
+{% set isActive = effectiveStatus.value == 'ACTIVE' %}
+{% set isDisabled = effectiveStatus.value == 'DISABLED' %}
+{% set curlMethod = endpoint.allowedMethods.value == 'ALL' ? 'POST' : endpoint.allowedMethods.value %}
+{% set curlHasBody = curlMethod in ['POST', 'PUT', 'PATCH'] %}
+
+{% block title %}{{ endpoint.name }} | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="endpoint-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_endpoint_index') }}">Endpoints</a></li>
+                <li><span aria-current="page">{{ endpoint.name }}</span></li>
+            </ol>
+        </nav>
+
+        <header class="endpoint-page-header">
+            <div class="endpoint-page-title">
+                <div class="endpoint-title-row">
+                    <h1>{{ endpoint.name }}</h1>
+                    <span class="status-badge status-{{ statusClass }}">{{ statusLabel }}</span>
+                </div>
+                <p>Détail et instructions d’intégration de votre endpoint webhook.</p>
+            </div>
+
+            <div class="endpoint-page-actions">
+                <a class="btn btn-primary" href="{{ path('app_endpoint_edit', {'id': endpoint.id}) }}">Modifier</a>
+
+                {% if isActive or isDisabled %}
+                    <form method="post" action="{{ path('app_endpoint_toggle', {'id': endpoint.id}) }}" class="inline-form">
+                        <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ endpoint.id) }}">
+                        <button class="btn" type="submit">{{ isActive ? 'Désactiver' : 'Réactiver' }}</button>
+                    </form>
+                {% endif %}
+
+                {{ include('endpoint/_delete_form.html.twig') }}
+            </div>
+        </header>
+
+        <div class="endpoint-show-layout">
+            <section class="app-card endpoint-integration" aria-labelledby="integration-title">
+                <h2 id="integration-title">Instructions d’intégration</h2>
+
+                <div class="app-field">
+                    <span class="app-field-label">URL du webhook</span>
+                    <div class="endpoint-copy-row">
+                        <code id="webhook-url" class="endpoint-url">{{ webhookUrl }}</code>
+                        <button
+                            class="btn"
+                            type="button"
+                            data-copy-target="#webhook-url"
+                            aria-label="Copier l’URL du webhook"
+                        >
+                            Copier
+                        </button>
+                    </div>
+                </div>
+
+                <div class="endpoint-curl">
+                    <div class="endpoint-section-heading">
+                        <span class="app-field-label">Tester avec cURL</span>
+                        <button
+                            class="btn btn-small"
+                            type="button"
+                            data-copy-target="#webhook-curl"
+                            aria-label="Copier la commande cURL"
+                        >
+                            Copier
+                        </button>
+                    </div>
+                    <pre><code id="webhook-curl">curl -X {{ curlMethod }} {{ webhookUrl }}{% if curlHasBody %} \
+  -H "Content-Type: application/json" \
+  -d '{"event":"test"}'{% endif %}</code></pre>
+                </div>
+            </section>
+
+            <section class="app-card endpoint-policy" aria-labelledby="policy-title">
+                <h2 id="policy-title">Politique de l’endpoint</h2>
+
+                <dl class="endpoint-meta">
+                    <div>
+                        <dt>Statut</dt>
+                        <dd><span class="status-badge status-{{ statusClass }}">{{ statusLabel }}</span></dd>
+                    </div>
+                    <div>
+                        <dt>Méthode autorisée</dt>
+                        <dd>{{ endpoint.allowedMethods.label }}</dd>
+                    </div>
+                    <div>
+                        <dt>Créé le</dt>
+                        <dd>{{ endpoint.createdAt ? endpoint.createdAt|date('d/m/Y, H:i') : '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt>Expire le</dt>
+                        <dd>{{ endpoint.expiresAt ? endpoint.expiresAt|date('d/m/Y, H:i') : 'Jamais' }}</dd>
+                    </div>
+                </dl>
+
+                <div class="app-note">
+                    <p>Une méthode non autorisée reçoit une réponse <code>405</code>.</p>
+                    <p>Un endpoint désactivé ou expiré reçoit une réponse <code>410</code>.</p>
+                </div>
+            </section>
+        </div>
+
+        <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
+    </div>
+{% endblock %}

@@ -1,20 +1,146 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello HomeController!{% endblock %}
+{% block title %}Tableau de bord | Webhook Inspector{% endblock %}
 
 {% block body %}
-<style>
-    .example-wrapper { margin: 1em auto; max-width: 800px; width: 95%; line-height: 1.5; }
-    .example-wrapper code { background: #F5F5F5; padding: 2px 6px; }
-</style>
+    <div class="dashboard">
+        <header class="dashboard-header">
+            <h1>Tableau de bord</h1>
+            <p>Vue d’ensemble de vos endpoints et des requêtes capturées</p>
+        </header>
 
-<div class="example-wrapper">
-    <h1>Hello {{ controller_name }}! ✅</h1>
+        <section class="stats-grid" aria-label="Statistiques">
+            <article class="metric-card">
+                <span>Endpoints actifs</span>
+                <strong>3</strong>
+            </article>
+            <article class="metric-card">
+                <span>Requêtes reçues</span>
+                <strong>128</strong>
+            </article>
+            <article class="metric-card">
+                <span>Reçues aujourd’hui</span>
+                <strong>24</strong>
+            </article>
+            <article class="metric-card">
+                <span>Rejeux effectués</span>
+                <strong>9</strong>
+            </article>
+        </section>
 
-    This friendly message is coming from:
-    <ul>
-        <li>Your controller at <code>C:/Users/Hasminah/Desktop/workspace/projet_perso/WebhookInspector/src/Controller/HomeController.php</code></li>
-        <li>Your template at <code>C:/Users/Hasminah/Desktop/workspace/projet_perso/WebhookInspector/templates/home/index.html.twig</code></li>
-    </ul>
-</div>
+        <section class="panel endpoints-panel" aria-labelledby="endpoints-title">
+            <div class="panel-heading">
+                <h2 id="endpoints-title">Mes endpoints</h2>
+                <span>3 endpoints</span>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nom</th>
+                            <th scope="col">URL webhook</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Req.</th>
+                            <th scope="col">Expire le</th>
+                            <th scope="col"><span class="visually-hidden">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Shopify commandes</th>
+                            <td><code>/webhooks/wh_8f72a9c4e31d..</code></td>
+                            <td><span class="status-badge status-active">ACTIVE</span></td>
+                            <td>86</td>
+                            <td>03 déc. 14:20</td>
+                            <td><span class="table-action">Ouvrir</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Stripe paiements</th>
+                            <td><code>/webhooks/wh_2b91c07fa5e8..</code></td>
+                            <td><span class="status-badge status-active">ACTIVE</span></td>
+                            <td>42</td>
+                            <td>09 déc. 09:05</td>
+                            <td><span class="table-action">Ouvrir</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Test GitHub</th>
+                            <td><code>/webhooks/wh_c40d17e9b362..</code></td>
+                            <td><span class="status-badge status-disabled">DISABLED</span></td>
+                            <td>0</td>
+                            <td>02 déc. 18:00</td>
+                            <td><span class="table-action">Ouvrir</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Ancien test</th>
+                            <td><code>/webhooks/wh_91ae33d07c5b..</code></td>
+                            <td><span class="status-badge status-expired">EXPIRED</span></td>
+                            <td>11</td>
+                            <td>01 déc. 10:00</td>
+                            <td><span class="table-action">Ouvrir</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel create-panel" aria-labelledby="create-endpoint-title">
+            <h2 id="create-endpoint-title">Créer un endpoint</h2>
+            <div class="create-fields">
+                <label for="endpoint-name">Nom</label>
+                <input id="endpoint-name" name="name" value="Mon nouvel endpoint" readonly>
+                <label for="endpoint-lifetime">Durée de vie</label>
+                <select id="endpoint-lifetime" name="lifetime" disabled>
+                    <option>24 heures (par défaut)</option>
+                </select>
+                <button type="button" disabled>Générer l’URL</button>
+                <p>Le token est généré de façon cryptographiquement sécurisée.</p>
+            </div>
+        </section>
+
+        <section class="panel recent-panel" aria-labelledby="requests-title">
+            <div class="panel-heading">
+                <h2 id="requests-title">Dernières requêtes reçues</h2>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table request-table">
+                    <thead class="visually-hidden">
+                        <tr>
+                            <th scope="col">Méthode</th>
+                            <th scope="col">Endpoint</th>
+                            <th scope="col">Type de contenu</th>
+                            <th scope="col">Taille</th>
+                            <th scope="col">Statut HTTP</th>
+                            <th scope="col">Reçue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="method-badge method-post">POST</span></td>
+                            <td>Shopify commandes</td>
+                            <td><code>application/json</code></td>
+                            <td>1,2 Ko</td>
+                            <td><span class="status-badge status-active">200</span></td>
+                            <td>il y a 2 min</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method-badge method-get">GET</span></td>
+                            <td>Stripe paiements</td>
+                            <td>—</td>
+                            <td>0 o</td>
+                            <td><span class="status-badge status-active">200</span></td>
+                            <td>il y a 14 min</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method-badge method-post">POST</span></td>
+                            <td>Stripe paiements</td>
+                            <td><code>application/xml</code></td>
+                            <td>3,8 Ko</td>
+                            <td><span class="status-badge status-active">200</span></td>
+                            <td>il y a 1 h</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
 {% endblock %}

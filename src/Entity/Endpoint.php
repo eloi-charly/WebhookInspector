@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\EndpointAllowedMethodsEnum;
 use App\Enum\EndpointStatusEnum;
 use App\Repository\EndpointRepository;
 use App\Service\UuidGenerator;
@@ -24,11 +25,14 @@ class Endpoint
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
 
-    #[ORM\Column]
+    #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $expiresAt = null;
 
     #[ORM\Column(length: 255, enumType: EndpointStatusEnum::class)]
     private ?EndpointStatusEnum $status = null;
+
+    #[ORM\Column(length: 20, enumType: EndpointAllowedMethodsEnum::class, options: ['default' => 'ALL'])]
+    private EndpointAllowedMethodsEnum $allowedMethods = EndpointAllowedMethodsEnum::ALL;
 
     public function getId(): ?Uuid
     {
@@ -64,7 +68,7 @@ class Endpoint
         return $this->expiresAt;
     }
 
-    public function setExpiresAt(\DateTimeImmutable $expiresAt): static
+    public function setExpiresAt(?\DateTimeImmutable $expiresAt): static
     {
         $this->expiresAt = $expiresAt;
 
@@ -81,5 +85,31 @@ class Endpoint
         $this->status = $status;
 
         return $this;
+    }
+
+    public function getAllowedMethods(): EndpointAllowedMethodsEnum
+    {
+        return $this->allowedMethods;
+    }
+
+    public function setAllowedMethods(EndpointAllowedMethodsEnum $allowedMethods): static
+    {
+        $this->allowedMethods = $allowedMethods;
+
+        return $this;
+    }
+
+    public function isExpired(): bool
+    {
+        return null !== $this->expiresAt && $this->expiresAt <= new \DateTimeImmutable();
+    }
+
+    public function getEffectiveStatus(): EndpointStatusEnum
+    {
+        if ($this->isExpired()) {
+            return EndpointStatusEnum::EXPIRED;
+        }
+
+        return $this->status ?? EndpointStatusEnum::EXPIRED;
     }
 }

@@ -1,0 +1,119 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un endpoint | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="endpoint-create">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_endpoint_index') }}">Endpoints</a></li>
+                <li><span aria-current="page">Nouvel endpoint</span></li>
+            </ol>
+        </nav>
+
+        <header class="endpoint-create-header">
+            <h1>Créer un endpoint</h1>
+            <p>Générez une URL temporaire pour recevoir et inspecter des webhooks.</p>
+        </header>
+
+        <div class="endpoint-create-layout">
+            <section class="app-card endpoint-form-card" aria-labelledby="endpoint-config-title">
+                {{ form_start(form, {'attr': {'class': 'endpoint-form', 'novalidate': 'novalidate'}}) }}
+                    <h2 id="endpoint-config-title">1. Configuration</h2>
+
+                    {{ form_errors(form) }}
+                    {{ form_row(form.name) }}
+
+                    <fieldset class="app-field app-fieldset">
+                        <legend>{{ form.lifetime.vars.label }}</legend>
+                        <div class="app-choice-list">
+                            {% for choice in form.lifetime %}
+                                <label class="app-choice{{ choice.vars.checked ? ' app-choice--checked' }}">
+                                    {{ form_widget(choice) }}
+                                    <span>{{ choice.vars.label }}</span>
+                                    {% if choice.vars.value == '24h' %}
+                                        <span class="app-badge app-badge--default">Par défaut</span>
+                                    {% endif %}
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {{ form_errors(form.lifetime) }}
+                    </fieldset>
+
+                    {{ form_row(form.allowedMethods) }}
+
+                    <p class="app-note">
+                        Taille maximale des requêtes : 1 Mo. Après expiration, les données sont conservées 24 h puis supprimées.
+                    </p>
+
+                    <div class="endpoint-form-actions">
+                        <button class="btn btn-primary" type="submit">Générer l’URL</button>
+                        <a class="btn" href="{{ path('app_endpoint_index') }}">Annuler</a>
+                    </div>
+                {{ form_end(form) }}
+            </section>
+
+            {% if createdEndpoint %}
+                {% set webhookUrl = url('app_webhook_receive', {'id': createdEndpoint.id}) %}
+                {% set curlMethod = createdEndpoint.allowedMethods.value == 'ALL' ? 'POST' : createdEndpoint.allowedMethods.value %}
+                {% set curlHasBody = curlMethod in ['POST', 'PUT', 'PATCH'] %}
+
+                <section class="app-card endpoint-success" aria-labelledby="endpoint-created-title">
+                    <div class="endpoint-success-heading">
+                        <h2 id="endpoint-created-title">2. Endpoint créé</h2>
+                        <span class="status-badge status-{{ createdEndpoint.status.value|lower }}">{{ createdEndpoint.status.label }}</span>
+                    </div>
+
+                    <div class="app-field">
+                        <span class="app-field-label">URL du webhook</span>
+                        <div class="endpoint-copy-row">
+                            <code id="webhook-url" class="endpoint-url">{{ webhookUrl }}</code>
+                            <button
+                                class="btn btn-primary"
+                                type="button"
+                                data-copy-target="#webhook-url"
+                                aria-label="Copier l’URL du webhook"
+                            >
+                                Copier
+                            </button>
+                            <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
+                        </div>
+                    </div>
+
+                    <dl class="endpoint-meta">
+                        <div>
+                            <dt>Créé le</dt>
+                            <dd>{{ createdEndpoint.createdAt|date('d/m/Y, H:i') }}</dd>
+                        </div>
+                        <div>
+                            <dt>Expire le</dt>
+                            <dd>{{ createdEndpoint.expiresAt ? createdEndpoint.expiresAt|date('d/m/Y, H:i') : 'Jamais' }}</dd>
+                        </div>
+                        <div>
+                            <dt>Méthode autorisée</dt>
+                            <dd>{{ createdEndpoint.allowedMethods.label }}</dd>
+                        </div>
+                    </dl>
+
+                    <p class="app-note app-note--warning">
+                        Ce token est un secret d’accès. Ne le partagez pas publiquement.
+                    </p>
+
+                    <div class="endpoint-curl">
+                        <span class="app-field-label">Tester avec cURL</span>
+                        <pre><code id="webhook-curl">curl -X {{ curlMethod }} {{ webhookUrl }}{% if curlHasBody %} \
+  -H "Content-Type: application/json" \
+  -d '{"event":"test"}'{% endif %}</code></pre>
+                    </div>
+
+                    <div class="endpoint-form-actions">
+                        <a class="btn btn-primary" href="{{ path('app_endpoint_show', {'id': createdEndpoint.id}) }}">
+                            Ouvrir l’endpoint
+                        </a>
+                        <span class="btn" aria-disabled="true">Configurer HMAC</span>
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

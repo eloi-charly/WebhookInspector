@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% set webhookUrl = url('app_webhook_receive', {'id': endpoint.id}) %}
+{% set effectiveStatus = endpoint.effectiveStatus %}
+{% set statusClass = effectiveStatus.value|lower %}
+{% set statusLabel = effectiveStatus.label %}
+
+{% block title %}Modifier {{ endpoint.name }} | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="endpoint-create">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_endpoint_index') }}">Endpoints</a></li>
+                <li><a href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">{{ endpoint.name }}</a></li>
+                <li><span aria-current="page">Modifier</span></li>
+            </ol>
+        </nav>
+
+        <header class="endpoint-create-header">
+            <h1>Modifier l’endpoint</h1>
+            <p>Mettez à jour le nom et la méthode autorisée de votre endpoint.</p>
+        </header>
+
+        <div class="endpoint-create-layout">
+            <section class="app-card endpoint-form-card" aria-labelledby="endpoint-edit-title">
+                {{ form_start(form, {'attr': {'class': 'endpoint-form', 'novalidate': 'novalidate'}}) }}
+                    <h2 id="endpoint-edit-title">Configuration</h2>
+
+                    {{ form_errors(form) }}
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.allowedMethods) }}
+
+                    <p class="app-note">
+                        La durée de vie et la date d’expiration sont définies à la création et ne sont pas modifiables.
+                    </p>
+
+                    <div class="endpoint-form-actions">
+                        <button class="btn btn-primary" type="submit">Enregistrer</button>
+                        <a class="btn" href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">Annuler</a>
+                    </div>
+                {{ form_end(form) }}
+            </section>
+
+            <aside class="app-card endpoint-info-card" aria-labelledby="endpoint-info-title">
+                <h2 id="endpoint-info-title">Informations</h2>
+
+                <dl class="endpoint-meta endpoint-meta--single">
+                    <div>
+                        <dt>Statut</dt>
+                        <dd><span class="status-badge status-{{ statusClass }}">{{ statusLabel }}</span></dd>
+                    </div>
+                    <div>
+                        <dt>Créé le</dt>
+                        <dd>{{ endpoint.createdAt ? endpoint.createdAt|date('d/m/Y, H:i') : '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt>Expire le</dt>
+                        <dd>{{ endpoint.expiresAt ? endpoint.expiresAt|date('d/m/Y, H:i') : 'Jamais' }}</dd>
+                    </div>
+                </dl>
+
+                <div class="app-field">
+                    <span class="app-field-label">URL du webhook</span>
+                    <div class="endpoint-copy-row">
+                        <code id="webhook-url" class="endpoint-url">{{ webhookUrl }}</code>
+                        <button
+                            class="btn"
+                            type="button"
+                            data-copy-target="#webhook-url"
+                            aria-label="Copier l’URL du webhook"
+                        >
+                            Copier
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <section class="app-card danger-zone" aria-labelledby="danger-title">
+            <div>
+                <h2 id="danger-title">Supprimer l’endpoint</h2>
+                <p>Cette action est définitive. Les futures requêtes envoyées à cet endpoint ne seront plus acceptées.</p>
+            </div>
+
+            {{ include('endpoint/_delete_form.html.twig') }}
+        </section>
+
+        <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
+    </div>
+{% endblock %}

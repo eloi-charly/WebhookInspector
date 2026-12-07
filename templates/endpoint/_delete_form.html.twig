@@ -1,0 +1,12 @@
+{% set button_label = button_label|default('Supprimer') %}
+{% set button_class = button_class|default('btn btn-danger') %}
+
+<form
+    method="post"
+    action="{{ path('app_endpoint_delete', {'id': endpoint.id}) }}"
+    class="inline-form"
+    onsubmit="return confirm('Supprimer cet endpoint ? Cette action est irréversible.');"
+>
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ endpoint.id) }}">
+    <button class="{{ button_class }}" type="submit">{{ button_label }}</button>
+</form>

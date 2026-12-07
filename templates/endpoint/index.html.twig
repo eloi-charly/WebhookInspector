@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Les endpoints  {% endblock %}
+
+{% block body %}
+    <div class="dashboard">
+        <header class="dashboard-header dashboard-header--actions">
+            <div>
+                <h1>Endpoints</h1>
+                <p>Vue d’ensemble de vos endpoints et des requêtes capturées</p>
+            </div>
+            <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+        </header>
+        <section class="panel endpoints-panel" aria-labelledby="endpoints-title">
+            <div class="panel-heading">
+                <h2 id="endpoints-title">Mes endpoints</h2>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nom</th>
+                            {# <th scope="col">URL webhook</th> #}
+                            {# <th scope="col">Req.</th> #}
+                            <th scope="col">Créé le</th>
+                            <th scope="col">Expire le</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"><span class="visually-hidden">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for endpoint in endpoints %}
+                            <tr>
+                                <td>{{ endpoint.name }}</td>
+                                <td>{{ endpoint.createdAt ? endpoint.createdAt|date('Y-m-d H:i:s') : '' }}</td>
+                                <td>{{ endpoint.expiresAt ? endpoint.expiresAt|date('Y-m-d H:i:s') : 'Jamais' }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ endpoint.effectiveStatus.value|lower }}">
+                                        {{ endpoint.effectiveStatus.label }}
+                                    </span>
+                                </td>
+                                <td class="table-actions">
+                                    <a href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">Voir</a>
+                                    <a href="{{ path('app_endpoint_edit', {'id': endpoint.id}) }}">Modifier</a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5">Aucun endpoint pour le moment.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+{% endblock %}
