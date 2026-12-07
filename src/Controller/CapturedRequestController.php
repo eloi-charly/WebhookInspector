@@ -2,18 +2,14 @@
 
 namespace App\Controller;
 
-use App\Dto\ReplayData;
 use App\Dto\TestRequestData;
 use App\Entity\CapturedRequest;
 use App\Entity\Endpoint;
-use App\Form\ReplayType;
 use App\Form\TestRequestType;
 use App\Repository\CapturedRequestRepository;
 use App\Repository\EndpointRepository;
 use App\Repository\ReplayRepository;
 use App\Service\CapturedRequest\CapturedRequestPresenter;
-use App\Service\CapturedRequest\RawHttpInputParser;
-use App\Service\CapturedRequest\ReplayService;
 use App\Service\CapturedRequest\TestRequestSender;
 use App\Service\CapturedRequest\WebhookCaptureService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -125,76 +121,12 @@ final class CapturedRequestController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_captured_request_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
-    public function edit(
-        Request $request,
-        CapturedRequest $capturedRequest,
-        ReplayService $replayService,
-        RawHttpInputParser $inputParser,
-    ): Response {
-        $endpoint = $capturedRequest->getEndpoint();
-
-        if (null === $endpoint) {
-            throw $this->createNotFoundException('Cette requête n’est rattachée à aucun endpoint.');
-        }
-
-        $destinationUrl = $this->generateUrl(
-            'app_webhook_receive',
-            ['id' => $endpoint->getId()],
-            UrlGeneratorInterface::ABSOLUTE_URL,
-        );
-        $initialHeaders = $inputParser->formatHeaders(
-            $inputParser->filterReplayHeaders($capturedRequest->getHeader()),
-        );
-
-        $replay = new ReplayData();
-        $replay->method = $capturedRequest->getMethod() ?? 'POST';
-        $replay->destinationUrl = $destinationUrl;
-        $replay->headers = $initialHeaders;
-        $replay->body = $capturedRequest->getBody();
-
-        $form = $this->createForm(ReplayType::class, $replay);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            if (\strlen($replay->body) > WebhookCaptureService::MAX_BODY_BYTES) {
-                $form->get('body')->addError(new FormError('Le body ne peut pas dépasser 1 Mo.'));
-            } else {
-                try {
-                    $savedReplay = $replayService->replay($capturedRequest, $replay);
-
-                    if (null !== $savedReplay->getError()) {
-                        $this->addFlash('error', 'Le rejeu a échoué : '.$savedReplay->getError());
-                    } else {
-                        $this->addFlash(
-                            'success',
-                            sprintf(
-                                'Le rejeu a été envoyé vers %s et a reçu le statut HTTP %d.',
-                                $savedReplay->getDestinationUrl(),
-                                $savedReplay->getResponseStatus() ?? 0,
-                            ),
-                        );
-                    }
-
-                    return $this->redirectToRoute('app_captured_request_show', [
-                        'id' => $capturedRequest->getId(),
-                        'tab' => 'overview',
-                    ], Response::HTTP_SEE_OTHER);
-                } catch (\InvalidArgumentException $exception) {
-                    $form->get('headers')->addError(new FormError($exception->getMessage()));
-                } catch (\Throwable $exception) {
-                    $form->addError(new FormError('Le rejeu n’a pas pu être enregistré : '.$exception->getMessage()));
-                }
-            }
-        }
-
-        return $this->render('captured_request/edit.html.twig', [
-            'capturedRequest' => $capturedRequest,
-            'endpoint' => $endpoint,
-            'form' => $form,
-            'destinationUrl' => $destinationUrl,
-            'initialHeaders' => $initialHeaders,
-        ]);
+    #[Route('/{id}/edit', name: 'app_captured_request_edit', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function edit(CapturedRequest $capturedRequest): Response
+    {
+        return $this->redirectToRoute('app_replay_new', [
+            'request' => $capturedRequest->getId(),
+        ], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id}', name: 'app_captured_request_show', methods: ['GET'], requirements: ['id' => '\d+'])]
