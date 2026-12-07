@@ -30,8 +30,12 @@
             <div class="request-detail-header-actions">
                 <a
                     class="btn btn-primary"
-                    href="{{ path('app_captured_request_edit', {'id': capturedRequest.id}) }}"
-                >Modifier avant rejeu</a>
+                    href="{{ path('app_replay_new', {'request': capturedRequest.id}) }}"
+                >Rejouer la requête</a>
+                <a
+                    class="btn"
+                    href="{{ path('app_replay_index', {'request': capturedRequest.id}) }}"
+                >Historique des rejeux</a>
                 <a
                     class="btn"
                     href="{{ path('app_captured_request_index', {'endpoint': endpoint.id}) }}"
@@ -127,7 +131,10 @@
                         <section class="replay-history" aria-labelledby="request-replays-title">
                             <div class="body-heading">
                                 <h2 id="request-replays-title">Rejeux{% if replayCount > 0 %} ({{ replayCount }}){% endif %}</h2>
-                                <a class="btn btn-small" href="{{ path('app_captured_request_edit', {'id': capturedRequest.id}) }}">Modifier et rejouer</a>
+                                <div class="replay-history-actions">
+                                    <a class="btn btn-small" href="{{ path('app_replay_index', {'request': capturedRequest.id}) }}">Historique complet</a>
+                                    <a class="btn btn-small btn-primary" href="{{ path('app_replay_new', {'request': capturedRequest.id}) }}">Rejouer la requête</a>
+                                </div>
                             </div>
 
                             {% if replays is empty %}
@@ -138,26 +145,28 @@
                                         <thead>
                                             <tr>
                                                 <th scope="col">Date</th>
-                                                <th scope="col">Méthode</th>
                                                 <th scope="col">Destination</th>
+                                                <th scope="col">Méthode</th>
                                                 <th scope="col">Résultat</th>
+                                                <th scope="col">Durée</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {% for replay in replays %}
                                                 {% set replayStatusClass = replay.responseStatus is null ? 'disabled' : (replay.responseStatus >= 500 ? 'error' : (replay.responseStatus >= 400 ? 'disabled' : 'active')) %}
                                                 <tr>
-                                                    <td>{{ replay.createdAt ? replay.createdAt|time_ago : '—' }}</td>
-                                                    <td><span class="method-badge method-{{ replay.method|lower }}">{{ replay.method }}</span></td>
+                                                    <td><a href="{{ path('app_replay_show', {'id': replay.id}) }}">{{ replay.createdAt ? replay.createdAt|time_ago : '—' }}</a></td>
                                                     <td><code class="replay-destination">{{ replay.destinationUrl }}</code></td>
+                                                    <td><span class="method-badge method-{{ replay.method|lower }}">{{ replay.method }}</span></td>
                                                     <td>
                                                         {% if replay.error %}
-                                                            <span class="status-badge status-error">Erreur</span>
+                                                            <span class="status-badge status-error">{{ replay.errorType ? replay.errorType.label : 'Erreur' }}</span>
                                                             <span class="replay-error">{{ replay.error }}</span>
                                                         {% else %}
                                                             <span class="status-badge status-{{ replayStatusClass }}">{{ replay.responseStatus }}</span>
                                                         {% endif %}
                                                     </td>
+                                                    <td><code>{{ replay.durationMs is not null ? replay.durationMs ~ ' ms' : '—' }}</code></td>
                                                 </tr>
                                             {% endfor %}
                                         </tbody>

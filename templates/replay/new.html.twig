@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau rejeu | Webhook Inspector{% endblock %}
+
+{% block body %}
+    {% set cancelUrl = source
+        ? path('app_captured_request_show', {'id': source.id, 'tab': 'overview'})
+        : path('app_replay_index') %}
+
+    <div class="request-form-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_replay_index') }}">Rejeux</a></li>
+                <li><span aria-current="page">Nouveau rejeu</span></li>
+            </ol>
+        </nav>
+
+        <header class="request-form-header">
+            <h1>Nouveau rejeu</h1>
+            <p>
+                {% if source %}
+                    Requête source <a href="{{ path('app_captured_request_show', {'id': source.id, 'tab': 'overview'}) }}"><span class="mono">{{ source.identifier }}</span></a>
+                    · {{ source.method }}
+                    · {{ source.receivedAt ? source.receivedAt|date('d/m/Y à H:i') : '—' }}
+                {% else %}
+                    Choisissez une requête capturée, ajustez la requête puis envoyez-la vers une destination externe.
+                {% endif %}
+            </p>
+        </header>
+
+        {% if not hasRequests %}
+            <section class="app-card request-form-card">
+                <p class="empty-state">Aucune requête capturée pour le moment. Rejouer une requête nécessite au préalable une capture.</p>
+                <div class="request-form-actions">
+                    <a class="btn btn-primary" href="{{ path('app_captured_request_index') }}">Voir les requêtes</a>
+                    <a class="btn" href="{{ path('app_replay_index') }}">Annuler</a>
+                </div>
+            </section>
+        {% else %}
+            <section class="app-card request-form-card" aria-labelledby="replay-form-title">
+                <h2 id="replay-form-title" class="visually-hidden">Configuration du rejeu</h2>
+                {% include 'replay/_form.html.twig' with {
+                    'form': form,
+                    'submit_label': 'Envoyer le rejeu',
+                    'cancel_url': cancelUrl,
+                    'show_reset': false
+                } only %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

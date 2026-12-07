@@ -89,7 +89,7 @@
                                             <td class="request-received">{{ capturedRequest.receivedAt|time_ago }}</td>
                                             <td class="table-actions request-actions-cell">
                                                 <a href="{{ path('app_captured_request_show', {'id': capturedRequest.id}) }}">Voir</a>
-                                                <a href="{{ path('app_captured_request_edit', {'id': capturedRequest.id}) }}">Modifier</a>
+                                                <a href="{{ path('app_replay_new', {'request': capturedRequest.id}) }}">Rejouer</a>
                                                 <button
                                                     class="table-action table-action--danger"
                                                     type="button"

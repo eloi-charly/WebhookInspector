@@ -48,6 +48,7 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(1) strong', '1');
         self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(2) strong', '1');
         self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(3) strong', '1');
+        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(4) strong', '0');
         self::assertSelectorTextContains('.recent-panel', 'Shopify commandes');
         self::assertSelectorTextContains('.recent-panel', 'POST');
         self::assertSelectorTextContains('.recent-panel', '200');
@@ -59,9 +60,10 @@ final class HomeControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(5, $crawler->filter('aside.app-sidebar nav[aria-label="Navigation principale"] ul.app-nav-list > li'));
-        self::assertCount(2, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
+        self::assertCount(1, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
         self::assertCount(0, $crawler->filter('.app-nav-list a[href="#"]'));
         self::assertCount(1, $crawler->filter('.app-nav-list a[href="/requests"]'));
+        self::assertCount(1, $crawler->filter('.app-nav-list a[href="/replays"]'));
     }
 
     public function testSidebarHighlightsCurrentPage(): void
@@ -80,6 +82,11 @@ final class HomeControllerTest extends WebTestCase
         $active = $crawler->filter('.app-nav-list [aria-current="page"]');
         self::assertCount(1, $active);
         self::assertSame('Requêtes', trim($active->text()));
+
+        $crawler = $this->client->request('GET', '/replays');
+        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
+        self::assertCount(1, $active);
+        self::assertSame('Rejeux', trim($active->text()));
     }
 
     private function createEndpoint(): Endpoint

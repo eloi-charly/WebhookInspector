@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\ReplayErrorTypeEnum;
 use App\Repository\ReplayRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -14,6 +15,7 @@ class Replay
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    // @phpstan-ignore property.unusedType (Doctrine assigns the identifier via reflection.)
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'replays')]
@@ -38,8 +40,20 @@ class Replay
     #[ORM\Column(nullable: true)]
     private ?int $responseStatus = null;
 
+    /**
+     * @var array<string, list<string>>|null
+     */
+    #[ORM\Column(nullable: true)]
+    private ?array $responseHeaders = null;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $responseBody = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $durationMs = null;
+
+    #[ORM\Column(length: 32, nullable: true, enumType: ReplayErrorTypeEnum::class)]
+    private ?ReplayErrorTypeEnum $errorType = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $error = null;
@@ -50,6 +64,11 @@ class Replay
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getIdentifier(): string
+    {
+        return sprintf('rep_%08d', $this->id ?? 0);
     }
 
     public function getCapturedRequest(): ?CapturedRequest
@@ -130,6 +149,24 @@ class Replay
         return $this;
     }
 
+    /**
+     * @return array<string, list<string>>
+     */
+    public function getResponseHeaders(): array
+    {
+        return $this->responseHeaders ?? [];
+    }
+
+    /**
+     * @param array<string, list<string>>|null $responseHeaders
+     */
+    public function setResponseHeaders(?array $responseHeaders): static
+    {
+        $this->responseHeaders = $responseHeaders;
+
+        return $this;
+    }
+
     public function getResponseBody(): ?string
     {
         return $this->responseBody;
@@ -138,6 +175,30 @@ class Replay
     public function setResponseBody(?string $responseBody): static
     {
         $this->responseBody = $responseBody;
+
+        return $this;
+    }
+
+    public function getDurationMs(): ?int
+    {
+        return $this->durationMs;
+    }
+
+    public function setDurationMs(?int $durationMs): static
+    {
+        $this->durationMs = $durationMs;
+
+        return $this;
+    }
+
+    public function getErrorType(): ?ReplayErrorTypeEnum
+    {
+        return $this->errorType;
+    }
+
+    public function setErrorType(?ReplayErrorTypeEnum $errorType): static
+    {
+        $this->errorType = $errorType;
 
         return $this;
     }
@@ -171,5 +232,10 @@ class Replay
         return null === $this->error
             && null !== $this->responseStatus
             && $this->responseStatus < 400;
+    }
+
+    public function isSsrfBlocked(): bool
+    {
+        return ReplayErrorTypeEnum::SSRF === $this->errorType;
     }
 }

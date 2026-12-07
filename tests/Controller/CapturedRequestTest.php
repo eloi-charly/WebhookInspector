@@ -223,16 +223,19 @@ final class CapturedRequestTest extends WebTestCase
             ['content-type' => ['application/json'], 'x-event' => ['order.created']],
         );
 
-        $mockHttpClient = new MockHttpClient(new MockResponse('{"replayed":true}', ['http_code' => 201]));
-        static::getContainer()->set('http_client.uri_template', $mockHttpClient);
+        $mockHttpClient = new MockHttpClient(new MockResponse('{"replayed":true}', [
+            'http_code' => 201,
+            'response_headers' => ['content-type' => 'application/json', 'x-replayed' => 'yes'],
+        ]));
+        static::getContainer()->set('replay.http_client', $mockHttpClient);
 
-        $crawler = $this->client->request('GET', '/requests/'.$capturedRequest->getId().'/edit');
+        $crawler = $this->client->request('GET', '/replays/new?request='.$capturedRequest->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Modifier avant rejeu');
+        self::assertSelectorTextContains('h1', 'Nouveau rejeu');
         self::assertSelectorTextContains('.request-form', 'order_id');
 
-        $form = $crawler->selectButton('Enregistrer et rejouer')->form([
+        $form = $crawler->selectButton('Envoyer le rejeu')->form([
             'replay[method]' => 'POST',
             'replay[destinationUrl]' => 'https://example.test/hooks/orders',
             'replay[headers]' => "Content-Type: application/json\nX-Event: order.updated",
@@ -242,18 +245,30 @@ final class CapturedRequestTest extends WebTestCase
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(303);
+        self::assertMatchesRegularExpression('#^/replays/\d+$#', (string) $this->client->getResponse()->headers->get('Location'));
 
         $replay = static::getContainer()->get(ReplayRepository::class)->findOneBy([]);
 
         self::assertInstanceOf(Replay::class, $replay);
+        self::assertSame('rep_00000001', $replay->getIdentifier());
         self::assertSame($capturedRequest->getId(), $replay->getCapturedRequest()?->getId());
         self::assertSame('POST', $replay->getMethod());
         self::assertSame('https://example.test/hooks/orders', $replay->getDestinationUrl());
         self::assertSame('{"order_id":12345,"total":200,"currency":"EUR"}', $replay->getBody());
         self::assertSame(201, $replay->getResponseStatus());
         self::assertSame('{"replayed":true}', $replay->getResponseBody());
+        self::assertSame(['yes'], $replay->getResponseHeaders()['x-replayed'] ?? null);
+        self::assertNotNull($replay->getDurationMs());
         self::assertNull($replay->getError());
         self::assertSame('{"order_id":12345,"total":150.50}', $capturedRequest->getBody());
+
+        $this->client->request('GET', '/replays/'.$replay->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Détail du rejeu');
+        self::assertSelectorTextContains('.replay-detail-grid', 'Requête envoyée');
+        self::assertSelectorTextContains('.replay-detail-grid', 'Réponse reçue');
+        self::assertSelectorTextContains('.replay-detail-grid', '"replayed": true');
 
         $this->client->request('GET', '/requests/'.$capturedRequest->getId().'?tab=overview');
 
@@ -262,13 +277,27 @@ final class CapturedRequestTest extends WebTestCase
         self::assertSelectorTextContains('.replay-history', '201');
     }
 
+    public function testLegacyEditRouteRedirectsToReplayCreation(): void
+    {
+        $endpoint = $this->createEndpoint();
+        $capturedRequest = $this->createCapturedRequest($endpoint, 'POST', '2026-12-07 10:00');
+
+        $this->client->request('GET', '/requests/'.$capturedRequest->getId().'/edit');
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(
+            '/replays/new?request='.$capturedRequest->getId(),
+            $this->client->getResponse()->headers->get('Location'),
+        );
+    }
+
     public function testReplayRequiresAValidDestinationUrl(): void
     {
         $endpoint = $this->createEndpoint();
         $capturedRequest = $this->createCapturedRequest($endpoint, 'POST', '2026-12-07 10:00', '{"event":"test"}');
 
-        $crawler = $this->client->request('GET', '/requests/'.$capturedRequest->getId().'/edit');
-        $form = $crawler->selectButton('Enregistrer et rejouer')->form([
+        $crawler = $this->client->request('GET', '/replays/new?request='.$capturedRequest->getId());
+        $form = $crawler->selectButton('Envoyer le rejeu')->form([
             'replay[method]' => 'POST',
             'replay[destinationUrl]' => 'pas-une-url',
             'replay[headers]' => 'Content-Type: application/json',

@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier {{ replay.identifier }} | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="request-form-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_replay_index') }}">Rejeux</a></li>
+                <li><a href="{{ path('app_replay_show', {'id': replay.id}) }}"><span class="mono">{{ replay.identifier }}</span></a></li>
+                <li><span aria-current="page">Modifier</span></li>
+            </ol>
+        </nav>
+
+        <header class="request-form-header">
+            <h1>Modifier et rejouer</h1>
+            <p>
+                Requête source <a href="{{ path('app_captured_request_show', {'id': capturedRequest.id, 'tab': 'overview'}) }}"><span class="mono">{{ capturedRequest.identifier }}</span></a>
+                · {{ capturedRequest.method }}
+            </p>
+        </header>
+
+        <div class="app-note replay-warning">
+            <p>Le rejeu existant reste dans l’historique. L’envoi crée un nouveau rejeu indépendant.</p>
+        </div>
+
+        <section class="app-card request-form-card" aria-labelledby="replay-form-title">
+            <h2 id="replay-form-title" class="visually-hidden">Configuration du rejeu</h2>
+            {% include 'replay/_form.html.twig' with {
+                'form': form,
+                'submit_label': 'Enregistrer et rejouer',
+                'cancel_url': path('app_replay_show', {'id': replay.id}),
+                'show_reset': true
+            } only %}
+        </section>
+    </div>
+{% endblock %}

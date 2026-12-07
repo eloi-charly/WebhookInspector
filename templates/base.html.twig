@@ -39,9 +39,7 @@
                             <a class="app-nav-link" href="{{ path('app_captured_request_index') }}"{% if current_route starts with 'app_captured_request_' %} aria-current="page"{% endif %}>Requêtes</a>
                         </li>
                         <li>
-                            <span class="app-nav-link app-nav-link--disabled" aria-disabled="true">
-                                Rejeux<span class="visually-hidden"> (bientôt disponible)</span>
-                            </span>
+                            <a class="app-nav-link" href="{{ path('app_replay_index') }}"{% if current_route starts with 'app_replay_' %} aria-current="page"{% endif %}>Rejeux</a>
                         </li>
                         <li>
                             <span class="app-nav-link app-nav-link--disabled" aria-disabled="true">
