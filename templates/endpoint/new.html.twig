@@ -110,7 +110,9 @@
                         <a class="btn btn-primary" href="{{ path('app_endpoint_show', {'id': createdEndpoint.id}) }}">
                             Ouvrir l’endpoint
                         </a>
-                        <span class="btn" aria-disabled="true">Configurer HMAC</span>
+                        <a class="btn" href="{{ path('app_hmac_new', {'endpoint': createdEndpoint.id}) }}">
+                            Configurer HMAC
+                        </a>
                     </div>
                 </section>
             {% endif %}

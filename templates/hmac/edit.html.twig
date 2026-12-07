@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier {{ configuration.name }} | Webhook Inspector{% endblock %}
+
+{% block body %}
+    {% set cancelUrl = configuration.endpoint
+        ? path('app_hmac_index', {'endpoint': configuration.endpoint.id})
+        : path('app_hmac_index') %}
+
+    <div class="request-form-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_hmac_index') }}">HMAC</a></li>
+                {% if configuration.endpoint %}
+                    <li><a href="{{ path('app_hmac_index', {'endpoint': configuration.endpoint.id}) }}">{{ configuration.endpoint.name }}</a></li>
+                {% endif %}
+                <li><span aria-current="page">{{ configuration.name }}</span></li>
+            </ol>
+        </nav>
+
+        <header class="request-form-header">
+            <h1>Modifier la configuration HMAC</h1>
+            <p>
+                {% if configuration.endpoint %}
+                    Endpoint : <a href="{{ path('app_endpoint_show', {'id': configuration.endpoint.id}) }}">{{ configuration.endpoint.name }}</a>
+                    · Modifiée le {{ configuration.updatedAt ? configuration.updatedAt|date('d/m/Y à H:i') : '—' }}
+                {% endif %}
+            </p>
+        </header>
+
+        <section class="app-card request-form-card" aria-labelledby="hmac-form-title">
+            <h2 id="hmac-form-title" class="visually-hidden">Configuration HMAC</h2>
+            {% include 'hmac/_form.html.twig' with {
+                'form': form,
+                'submit_label': 'Enregistrer les modifications',
+                'cancel_url': cancelUrl,
+                'is_edit': true
+            } only %}
+        </section>
+    </div>
+{% endblock %}

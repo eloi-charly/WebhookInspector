@@ -72,7 +72,8 @@
                         'body': 'Request Body',
                         'overview': 'Overview',
                         'headers': 'Headers',
-                        'query': 'Query Parameters'
+                        'query': 'Query Parameters',
+                        'hmac': 'HMAC Verification'
                     } %}
                     {% for tabKey, tabLabel in tabs %}
                         <a
@@ -224,6 +225,39 @@
                             </div>
                         {% else %}
                             <p class="empty-state">Aucun paramètre de requête.</p>
+                        {% endif %}
+                    {% elseif tab == 'hmac' %}
+                        <div class="body-heading">
+                            <div>
+                                <h2>Vérification HMAC</h2>
+                                <p class="help-text">La signature est calculée à partir du corps brut original de la requête.</p>
+                            </div>
+                            <a class="btn btn-small" href="{{ path('app_hmac_validate', {'request': capturedRequest.id}) }}">Valider une autre requête</a>
+                        </div>
+
+                        {% if hmacChecks|length > 0 %}
+                            <div class="hmac-check-list">
+                                {% for check in hmacChecks %}
+                                    <article class="hmac-check">
+                                        <div class="hmac-check-heading">
+                                            <div class="hmac-check-title">
+                                                <strong>{{ check.configuration.name }}</strong>
+                                                <span class="help-text">{{ check.configuration.algorithm.label }} · {{ check.configuration.encoding.label }} · <code>{{ check.configuration.signatureHeader }}</code></span>
+                                            </div>
+                                            <span class="status-badge {{ check.result.status.badgeClass }}">{{ check.result.status.label }}</span>
+                                        </div>
+                                        {% include 'hmac/_result.html.twig' with {
+                                            'result': check.result,
+                                            'configuration': check.configuration
+                                        } only %}
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-state">Aucune configuration HMAC n’est définie pour cet endpoint.</p>
+                            <div class="hmac-actions">
+                                <a class="btn btn-primary" href="{{ path('app_hmac_new', {'endpoint': endpoint.id}) }}">Créer une configuration HMAC</a>
+                            </div>
                         {% endif %}
                     {% else %}
                         {% include 'captured_request/_body.html.twig' with {

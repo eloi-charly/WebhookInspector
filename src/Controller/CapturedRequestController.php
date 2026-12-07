@@ -2,16 +2,19 @@
 
 namespace App\Controller;
 
+use App\Dto\HmacValidationCheck;
 use App\Dto\TestRequestData;
 use App\Entity\CapturedRequest;
 use App\Entity\Endpoint;
 use App\Form\TestRequestType;
 use App\Repository\CapturedRequestRepository;
 use App\Repository\EndpointRepository;
+use App\Repository\HmacConfigurationRepository;
 use App\Repository\ReplayRepository;
 use App\Service\CapturedRequest\CapturedRequestPresenter;
 use App\Service\CapturedRequest\TestRequestSender;
 use App\Service\CapturedRequest\WebhookCaptureService;
+use App\Service\Hmac\HmacValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -32,7 +35,7 @@ final class CapturedRequestController extends AbstractController
     /**
      * @var list<string>
      */
-    private const array TABS = ['body', 'overview', 'headers', 'query'];
+    private const array TABS = ['body', 'overview', 'headers', 'query', 'hmac'];
 
     #[Route('', name: 'app_captured_request_index', methods: ['GET'])]
     public function index(
@@ -136,6 +139,8 @@ final class CapturedRequestController extends AbstractController
         CapturedRequestRepository $capturedRequestRepository,
         CapturedRequestPresenter $presenter,
         ReplayRepository $replayRepository,
+        HmacConfigurationRepository $hmacConfigurationRepository,
+        HmacValidator $hmacValidator,
     ): Response {
         $endpoint = $capturedRequest->getEndpoint();
 
@@ -147,6 +152,17 @@ final class CapturedRequestController extends AbstractController
 
         if (!in_array($tab, self::TABS, true)) {
             $tab = 'body';
+        }
+
+        $hmacChecks = [];
+
+        if ('hmac' === $tab) {
+            foreach ($hmacConfigurationRepository->findByEndpoint($endpoint) as $configuration) {
+                $hmacChecks[] = new HmacValidationCheck(
+                    $configuration,
+                    $hmacValidator->validate($capturedRequest, $configuration),
+                );
+            }
         }
 
         $list = $this->paginate($request, $capturedRequestRepository, $endpoint, 10);
@@ -168,6 +184,7 @@ final class CapturedRequestController extends AbstractController
             'filters' => $list['filters'],
             'replays' => $replayRepository->findRecentForRequest($capturedRequest),
             'replayCount' => $capturedRequest->getReplayCount(),
+            'hmacChecks' => $hmacChecks,
             'paginationRoute' => 'app_captured_request_show',
             'paginationRouteParams' => ['id' => $capturedRequest->getId(), 'tab' => $tab] + $list['paginationParams'],
         ]);

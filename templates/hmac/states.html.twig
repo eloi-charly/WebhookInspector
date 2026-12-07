@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Résultats de validation HMAC | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="hmac-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_hmac_index') }}">HMAC</a></li>
+                <li><span aria-current="page">Résultats de validation</span></li>
+            </ol>
+        </nav>
+
+        <header class="dashboard-header dashboard-header--actions">
+            <div>
+                <h1>Résultats de validation</h1>
+                <p>Les quatre états sont distincts : une erreur de configuration n’est jamais présentée comme une signature invalide.</p>
+            </div>
+            <div class="hmac-header-actions">
+                <a class="btn" href="{{ path('app_hmac_index') }}">Configurations</a>
+                <a class="btn btn-primary" href="{{ path('app_hmac_validate') }}">Valider une signature</a>
+            </div>
+        </header>
+
+        <div class="hmac-state-grid">
+            {% for status in statuses %}
+                <article class="app-card hmac-state-card">
+                    <span class="status-badge {{ status.badgeClass }}">{{ status.label }}</span>
+                    <p>{{ status.description }}</p>
+                    {% if status.value == 'configuration_incomplete' %}
+                        <a href="{{ path('app_hmac_index') }}">Compléter la configuration</a>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

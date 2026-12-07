@@ -231,3 +231,108 @@ if (replayForm instanceof HTMLFormElement) {
 
     updateModifiedState();
 }
+
+const deleteHmacDialog = document.querySelector('#delete-hmac-dialog');
+
+if (deleteHmacDialog && 'showModal' in deleteHmacDialog) {
+    const deleteForm = deleteHmacDialog.querySelector('[data-hmac-delete-form]');
+    const deleteToken = deleteHmacDialog.querySelector('[data-hmac-delete-token]');
+    const deleteLabel = deleteHmacDialog.querySelector('[data-hmac-delete-label]');
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const trigger = event.target.closest('[data-delete-hmac]');
+
+        if (trigger) {
+            if (!(deleteForm instanceof HTMLFormElement) || !(deleteToken instanceof HTMLInputElement)) {
+                return;
+            }
+
+            deleteForm.action = trigger.dataset.hmacAction ?? deleteForm.action;
+            deleteToken.value = trigger.dataset.hmacToken ?? '';
+
+            if (deleteLabel) {
+                deleteLabel.textContent = trigger.dataset.hmacLabel ?? '';
+            }
+
+            deleteHmacDialog.showModal();
+            deleteHmacDialog.querySelector('button[type="submit"]')?.focus();
+
+            return;
+        }
+
+        if (event.target.closest('[data-hmac-dialog-close]')) {
+            deleteHmacDialog.close();
+        }
+    });
+
+    deleteHmacDialog.addEventListener('click', (event) => {
+        if (event.target === deleteHmacDialog) {
+            deleteHmacDialog.close();
+        }
+    });
+}
+
+document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    const toggle = event.target.closest('[data-hmac-secret-toggle]');
+
+    if (!toggle) {
+        return;
+    }
+
+    const target = document.querySelector(toggle.dataset.hmacSecretTarget ?? '');
+
+    if (!target) {
+        return;
+    }
+
+    target.hidden = !target.hidden;
+    toggle.textContent = target.hidden ? 'Remplacer le secret' : 'Annuler le remplacement';
+    toggle.setAttribute('aria-expanded', target.hidden ? 'false' : 'true');
+
+    if (!target.hidden) {
+        target.querySelector('input')?.focus();
+    }
+});
+
+const hmacValidationForm = document.querySelector('[data-hmac-validation-form]');
+
+if (hmacValidationForm instanceof HTMLFormElement) {
+    const requestSelect = hmacValidationForm.querySelector('[name$="[capturedRequest]"]');
+    const configurationSelect = hmacValidationForm.querySelector('[name$="[hmacConfiguration]"]');
+
+    if (requestSelect instanceof HTMLSelectElement && configurationSelect instanceof HTMLSelectElement) {
+        const updateConfigurationChoices = () => {
+            const selectedRequest = requestSelect.selectedOptions[0];
+            const endpointId = selectedRequest?.dataset.endpoint ?? '';
+            let selectedIsCompatible = '' === configurationSelect.value;
+
+            for (const option of configurationSelect.options) {
+                if ('' === option.value) {
+                    continue;
+                }
+
+                const matches = '' === endpointId || option.dataset.endpoint === endpointId;
+                option.disabled = !matches;
+
+                if (matches && option.selected) {
+                    selectedIsCompatible = true;
+                }
+            }
+
+            if (!selectedIsCompatible) {
+                configurationSelect.value = '';
+            }
+        };
+
+        requestSelect.addEventListener('change', updateConfigurationChoices);
+        updateConfigurationChoices();
+    }
+}
