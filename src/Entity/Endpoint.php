@@ -19,6 +19,7 @@ class Endpoint
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(UuidGenerator::class)]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
+    // @phpstan-ignore property.unusedType (Doctrine assigns the identifier via reflection.)
     private ?Uuid $id = null;
 
     #[ORM\Column(length: 255)]

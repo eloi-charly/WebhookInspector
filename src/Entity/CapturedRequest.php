@@ -16,6 +16,7 @@ class CapturedRequest
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    // @phpstan-ignore property.unusedType (Doctrine assigns the identifier via reflection.)
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'capturedRequests')]
