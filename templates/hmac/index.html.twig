@@ -1,0 +1,141 @@
+{% extends 'base.html.twig' %}
+
+{% set configurationCount = configurations|length %}
+
+{% block title %}Configurations HMAC | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="hmac-page">
+        <header class="dashboard-header dashboard-header--actions">
+            <div>
+                <h1>Configurations HMAC</h1>
+                <p>
+                    {% if filterEndpoint %}
+                        Endpoint : {{ filterEndpoint.name }} · {{ configurationCount }} configuration{{ configurationCount > 1 ? 's' : '' }}
+                    {% else %}
+                        {{ configurationCount }} configuration{{ configurationCount > 1 ? 's' : '' }} sur {{ endpoints|length }} endpoint{{ endpoints|length > 1 ? 's' : '' }}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="hmac-header-actions">
+                <a class="btn" href="{{ path('app_hmac_validation_states') }}">Comprendre les résultats</a>
+                <a class="btn" href="{{ path('app_hmac_validate') }}">Valider une signature</a>
+                <a class="btn btn-primary" href="{{ path('app_hmac_new', filterEndpoint ? {'endpoint': filterEndpoint.id} : {}) }}">Nouvelle configuration</a>
+            </div>
+        </header>
+
+        {% if endpoints|length > 0 %}
+            <form class="hmac-filter-form" method="get" action="{{ path('app_hmac_index') }}">
+                <label class="hmac-filter-field">
+                    <span class="app-field-label">Filtrer par endpoint</span>
+                    <select class="app-input" name="endpoint">
+                        <option value="">Tous les endpoints</option>
+                        {% for endpoint in endpoints %}
+                            <option
+                                value="{{ endpoint.id }}"
+                                {% if filterEndpoint and filterEndpoint.id == endpoint.id %}selected{% endif %}
+                            >{{ endpoint.name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button class="btn" type="submit">Filtrer</button>
+                {% if filterEndpoint %}
+                    <a class="btn" href="{{ path('app_hmac_index') }}">Voir tous</a>
+                {% endif %}
+            </form>
+        {% endif %}
+
+        <section class="panel hmac-list-panel" aria-labelledby="hmac-list-title">
+            <div class="panel-heading">
+                <h2 id="hmac-list-title">Configurations HMAC</h2>
+                <span>{{ configurationCount }}</span>
+            </div>
+
+            {% if configurations|length > 0 %}
+                <div class="table-scroll">
+                    <table class="data-table hmac-table">
+                        <thead>
+                            <tr>
+                                {% if not filterEndpoint %}
+                                    <th scope="col">Endpoint</th>
+                                {% endif %}
+                                <th scope="col">Nom</th>
+                                <th scope="col">Algorithme</th>
+                                <th scope="col">En-tête</th>
+                                <th scope="col">Préfixe</th>
+                                <th scope="col">Encodage</th>
+                                <th scope="col">Secret</th>
+                                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for configuration in configurations %}
+                                <tr>
+                                    {% if not filterEndpoint %}
+                                        <td>
+                                            <a href="{{ path('app_hmac_index', {'endpoint': configuration.endpoint.id}) }}">{{ configuration.endpoint.name }}</a>
+                                        </td>
+                                    {% endif %}
+                                    <td><strong>{{ configuration.name }}</strong></td>
+                                    <td><span class="app-badge hmac-badge">{{ configuration.algorithm.label }}</span></td>
+                                    <td><code>{{ configuration.signatureHeader }}</code></td>
+                                    <td><code>{{ configuration.prefix ?: '—' }}</code></td>
+                                    <td><span class="app-badge hmac-badge">{{ configuration.encoding.label }}</span></td>
+                                    <td>
+                                        {% if configuration.hasSecret %}
+                                            <span class="status-badge status-active">Secret enregistré</span>
+                                        {% else %}
+                                            <span class="status-badge status-disabled">Secret manquant</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="table-actions">
+                                        <a href="{{ path('app_hmac_edit', {'id': configuration.id}) }}">Modifier</a>
+                                        <button
+                                            class="table-action table-action--danger"
+                                            type="button"
+                                            data-delete-hmac
+                                            data-hmac-label="{{ configuration.name }}"
+                                            data-hmac-action="{{ path('app_hmac_delete', {'id': configuration.id}) }}"
+                                            data-hmac-token="{{ csrf_token('delete_hmac' ~ configuration.id) }}"
+                                        >Supprimer</button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% elseif endpoints|length == 0 %}
+                <p class="empty-state">Aucun endpoint n’existe encore. Créez un endpoint avant de configurer une signature HMAC.</p>
+                <div class="hmac-actions">
+                    <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+                </div>
+            {% else %}
+                <p class="empty-state">
+                    {% if filterEndpoint %}
+                        Aucune configuration HMAC pour cet endpoint.
+                    {% else %}
+                        Aucune configuration HMAC pour le moment.
+                    {% endif %}
+                </p>
+                <div class="hmac-actions">
+                    <a class="btn btn-primary" href="{{ path('app_hmac_new', filterEndpoint ? {'endpoint': filterEndpoint.id} : {}) }}">Créer une configuration</a>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <dialog class="confirm-dialog" id="delete-hmac-dialog" aria-labelledby="delete-hmac-title">
+        <form class="confirm-dialog-card" method="post" data-hmac-delete-form>
+            <input type="hidden" name="_token" data-hmac-delete-token value="">
+            <h2 id="delete-hmac-title">Supprimer cette configuration HMAC ?</h2>
+            <p>
+                La configuration <span class="mono" data-hmac-delete-label></span> et son secret chiffré seront supprimés définitivement.
+                Les prochaines validations de signature avec cette configuration ne seront plus possibles.
+            </p>
+            <div class="confirm-dialog-actions">
+                <button class="btn" type="button" data-hmac-dialog-close>Annuler</button>
+                <button class="btn btn-danger" type="submit">Supprimer</button>
+            </div>
+        </form>
+    </dialog>
+{% endblock %}

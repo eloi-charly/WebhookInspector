@@ -60,10 +60,11 @@ final class HomeControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(5, $crawler->filter('aside.app-sidebar nav[aria-label="Navigation principale"] ul.app-nav-list > li'));
-        self::assertCount(1, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
+        self::assertCount(0, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
         self::assertCount(0, $crawler->filter('.app-nav-list a[href="#"]'));
         self::assertCount(1, $crawler->filter('.app-nav-list a[href="/requests"]'));
         self::assertCount(1, $crawler->filter('.app-nav-list a[href="/replays"]'));
+        self::assertCount(1, $crawler->filter('.app-nav-list a[href="/hmac"]'));
     }
 
     public function testSidebarHighlightsCurrentPage(): void
@@ -87,6 +88,11 @@ final class HomeControllerTest extends WebTestCase
         $active = $crawler->filter('.app-nav-list [aria-current="page"]');
         self::assertCount(1, $active);
         self::assertSame('Rejeux', trim($active->text()));
+
+        $crawler = $this->client->request('GET', '/hmac');
+        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
+        self::assertCount(1, $active);
+        self::assertSame('HMAC', trim($active->text()));
     }
 
     private function createEndpoint(): Endpoint

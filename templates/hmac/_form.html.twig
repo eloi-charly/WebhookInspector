@@ -1,0 +1,60 @@
+{% set isEdit = is_edit|default(false) %}
+
+{{ form_start(form, {'attr': {'class': 'request-form', 'novalidate': 'novalidate'}}) }}
+    {{ form_errors(form) }}
+
+    {% if form.endpoint is defined %}
+        {{ form_row(form.endpoint) }}
+    {% endif %}
+
+    {{ form_row(form.name) }}
+
+    <div class="hmac-form-grid">
+        {{ form_row(form.algorithm) }}
+        {{ form_row(form.encoding) }}
+    </div>
+
+    <div class="hmac-form-grid">
+        {{ form_row(form.signatureHeader) }}
+        {{ form_row(form.prefix) }}
+    </div>
+
+    {% if isEdit %}
+        <div class="app-field">
+            {{ form_label(form.secret) }}
+            <p class="hmac-secret-status">
+                <span class="status-badge status-active">Secret enregistré</span>
+                <span class="help-text">Chiffré au repos et jamais affiché.</span>
+            </p>
+            <button
+                class="btn btn-small"
+                type="button"
+                data-hmac-secret-toggle
+                data-hmac-secret-target="#hmac-secret-field"
+                aria-controls="hmac-secret-field"
+                aria-expanded="{{ form.secret.vars.errors|length > 0 ? 'true' : 'false' }}"
+            >{{ form.secret.vars.errors|length > 0 ? 'Annuler le remplacement' : 'Remplacer le secret' }}</button>
+
+            <div
+                class="hmac-secret-field"
+                id="hmac-secret-field"
+                {% if form.secret.vars.errors|length == 0 %}hidden{% endif %}
+            >
+                {{ form_widget(form.secret) }}
+                {{ form_help(form.secret) }}
+                {{ form_errors(form.secret) }}
+            </div>
+        </div>
+    {% else %}
+        {{ form_row(form.secret) }}
+
+        <div class="app-note">
+            Le secret est chiffré au repos. Il ne sera plus jamais affiché après l’enregistrement.
+        </div>
+    {% endif %}
+
+    <div class="request-form-actions">
+        <button class="btn btn-primary" type="submit">{{ submit_label|default('Enregistrer') }}</button>
+        <a class="btn" href="{{ cancel_url }}">Annuler</a>
+    </div>
+{{ form_end(form) }}

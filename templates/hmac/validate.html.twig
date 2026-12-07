@@ -1,0 +1,93 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Valider une signature HMAC | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="request-form-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_hmac_index') }}">HMAC</a></li>
+                <li><span aria-current="page">Valider une signature</span></li>
+            </ol>
+        </nav>
+
+        <header class="request-form-header">
+            <h1>Valider une signature</h1>
+            <p>Choisissez une requête capturée et la configuration HMAC qui doit avoir signé son corps brut.</p>
+        </header>
+
+        <div class="hmac-validate-layout">
+            <section class="app-card hmac-validate-form-card" aria-labelledby="hmac-validation-form-title">
+                <h2 id="hmac-validation-form-title" class="visually-hidden">Validation de la signature</h2>
+
+                {% if not hasRequests %}
+                    <p class="empty-state">Aucune requête capturée pour le moment. Envoyez un webhook à un endpoint avant de valider une signature.</p>
+                    <div class="hmac-actions">
+                        <a class="btn btn-primary" href="{{ path('app_captured_request_index') }}">Voir les requêtes</a>
+                    </div>
+                {% else %}
+                    {{ form_start(form, {
+                        'attr': {
+                            'class': 'request-form',
+                            'novalidate': 'novalidate',
+                            'data-hmac-validation-form': ''
+                        }
+                    }) }}
+                        {{ form_errors(form) }}
+                        {{ form_row(form.capturedRequest) }}
+                        {{ form_row(form.hmacConfiguration) }}
+
+                        <div class="app-note">
+                            La signature est calculée à partir du corps brut original de la requête.
+                        </div>
+
+                        {% if not hasConfigurations %}
+                            <p class="app-note app-note--warning">
+                                Aucune configuration HMAC n’existe encore.
+                                <a href="{{ path('app_hmac_new') }}">Créer une configuration</a>.
+                            </p>
+                        {% endif %}
+
+                        <div class="request-form-actions">
+                            <button class="btn btn-primary" type="submit">Valider la signature</button>
+                            <a class="btn" href="{{ path('app_hmac_validation_states') }}">Comprendre les résultats</a>
+                        </div>
+                    {{ form_end(form) }}
+                {% endif %}
+            </section>
+
+            {% if result %}
+                <section class="app-card hmac-result-card" aria-labelledby="hmac-result-title">
+                    <div class="body-heading">
+                        <h2 id="hmac-result-title">Résultat</h2>
+                        <span class="status-badge {{ result.status.badgeClass }}">{{ result.status.label }}</span>
+                    </div>
+
+                    {% if capturedRequest %}
+                        <p class="help-text">
+                            Requête <a href="{{ path('app_captured_request_show', {'id': capturedRequest.id, 'tab': 'hmac'}) }}"><span class="mono">{{ capturedRequest.identifier }}</span></a>
+                            · {{ capturedRequest.method }}
+                            · {{ capturedRequest.receivedAt ? capturedRequest.receivedAt|date('d/m/Y à H:i') : '—' }}
+                        </p>
+                    {% endif %}
+
+                    {% include 'hmac/_result.html.twig' with {
+                        'result': result,
+                        'configuration': configuration
+                    } only %}
+                </section>
+            {% else %}
+                <section class="app-card hmac-result-card hmac-result-placeholder" aria-labelledby="hmac-result-placeholder-title">
+                    <h2 id="hmac-result-placeholder-title">Résultat</h2>
+                    <p class="help-text">Sélectionnez une requête et une configuration HMAC pour vérifier la signature.</p>
+                    <ul class="hmac-status-list">
+                        <li><span class="status-badge status-active">VALID</span> La signature reçue correspond à la signature calculée.</li>
+                        <li><span class="status-badge status-error">INVALID</span> La signature reçue ne correspond pas.</li>
+                        <li><span class="status-badge status-expired">SIGNATURE ABSENTE</span> L’en-tête de signature est absent.</li>
+                        <li><span class="status-badge status-disabled">CONFIGURATION INCOMPLÈTE</span> Le secret ou l’en-tête manque.</li>
+                    </ul>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

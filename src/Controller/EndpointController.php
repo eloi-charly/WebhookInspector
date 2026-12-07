@@ -9,6 +9,7 @@ use App\Form\CreateEndpointType;
 use App\Form\EndpointType;
 use App\Repository\CapturedRequestRepository;
 use App\Repository\EndpointRepository;
+use App\Repository\HmacConfigurationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -69,12 +70,16 @@ final class EndpointController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_endpoint_show', methods: ['GET'])]
-    public function show(Endpoint $endpoint, CapturedRequestRepository $capturedRequestRepository): Response
-    {
+    public function show(
+        Endpoint $endpoint,
+        CapturedRequestRepository $capturedRequestRepository,
+        HmacConfigurationRepository $hmacConfigurationRepository,
+    ): Response {
         return $this->render('endpoint/show.html.twig', [
             'endpoint' => $endpoint,
             'recentRequests' => $capturedRequestRepository->findRecent(10, $endpoint),
             'requestCount' => $capturedRequestRepository->countByEndpoint($endpoint),
+            'hmacConfigurations' => $hmacConfigurationRepository->findByEndpoint($endpoint),
         ]);
     }
 

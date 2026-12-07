@@ -107,6 +107,35 @@
                     <p>Un endpoint désactivé ou expiré reçoit une réponse <code>410</code>.</p>
                 </div>
             </section>
+
+            <section class="app-card endpoint-hmac" aria-labelledby="endpoint-hmac-title">
+                <div class="body-heading">
+                    <h2 id="endpoint-hmac-title">Configurations HMAC</h2>
+                    <a class="btn btn-small" href="{{ path('app_hmac_index', {'endpoint': endpoint.id}) }}">Gérer</a>
+                </div>
+
+                {% if hmacConfigurations|length > 0 %}
+                    <ul class="hmac-endpoint-list">
+                        {% for configuration in hmacConfigurations %}
+                            <li>
+                                <div class="hmac-endpoint-list-main">
+                                    <strong>{{ configuration.name }}</strong>
+                                    <span class="help-text">{{ configuration.algorithm.label }} · {{ configuration.encoding.label }}</span>
+                                </div>
+                                <code class="hmac-endpoint-header">{{ configuration.signatureHeader }}</code>
+                                <a href="{{ path('app_hmac_edit', {'id': configuration.id}) }}">Modifier</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="empty-state">Aucune signature HMAC n’est vérifiée pour cet endpoint.</p>
+                {% endif %}
+
+                <div class="endpoint-form-actions">
+                    <a class="btn btn-primary" href="{{ path('app_hmac_new', {'endpoint': endpoint.id}) }}">Nouvelle configuration</a>
+                    <a class="btn" href="{{ path('app_hmac_validate', recentRequests|length > 0 ? {'request': (recentRequests|first).id} : {}) }}">Valider une signature</a>
+                </div>
+            </section>
         </div>
 
         <section class="app-card endpoint-history" aria-labelledby="endpoint-history-title">

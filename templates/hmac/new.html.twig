@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle configuration HMAC | Webhook Inspector{% endblock %}
+
+{% block body %}
+    {% set cancelUrl = endpoint
+        ? path('app_hmac_index', {'endpoint': endpoint.id})
+        : path('app_hmac_index') %}
+
+    <div class="request-form-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <ol>
+                <li><a href="{{ path('app_hmac_index') }}">HMAC</a></li>
+                <li><span aria-current="page">Nouvelle configuration</span></li>
+            </ol>
+        </nav>
+
+        <header class="request-form-header">
+            <h1>Nouvelle configuration HMAC</h1>
+            <p>
+                {% if endpoint %}
+                    Endpoint : <a href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">{{ endpoint.name }}</a>
+                {% else %}
+                    Définissez comment vérifier la signature des webhooks reçus par un endpoint.
+                {% endif %}
+            </p>
+        </header>
+
+        {% if not hasEndpoints %}
+            <section class="app-card request-form-card">
+                <p class="empty-state">Aucun endpoint n’existe encore. Créez un endpoint avant de configurer une signature HMAC.</p>
+                <div class="request-form-actions">
+                    <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+                    <a class="btn" href="{{ path('app_hmac_index') }}">Annuler</a>
+                </div>
+            </section>
+        {% else %}
+            <section class="app-card request-form-card" aria-labelledby="hmac-form-title">
+                <h2 id="hmac-form-title" class="visually-hidden">Configuration HMAC</h2>
+                {% include 'hmac/_form.html.twig' with {
+                    'form': form,
+                    'submit_label': 'Enregistrer',
+                    'cancel_url': cancelUrl
+                } only %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

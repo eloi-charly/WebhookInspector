@@ -1,0 +1,43 @@
+<div class="hmac-result-details">
+    <p class="hmac-status-description">{{ result.status.description }}</p>
+
+    <dl class="hmac-result-meta">
+        {% if configuration %}
+            <div>
+                <dt>Configuration</dt>
+                <dd>{{ configuration.name }} · {{ configuration.algorithm.label }} · {{ configuration.encoding.label }}</dd>
+            </div>
+        {% endif %}
+        <div>
+            <dt>En-tête vérifié</dt>
+            <dd><code>{{ result.signatureHeader }}</code></dd>
+        </div>
+    </dl>
+
+    <div class="hmac-signature-block">
+        <span class="app-field-label">Signature reçue ({{ result.signatureHeader }})</span>
+        {% if result.receivedSignature %}
+            <code class="hmac-signature">{{ result.receivedSignature }}</code>
+        {% else %}
+            <p class="help-text">En-tête absent de la requête.</p>
+        {% endif %}
+    </div>
+
+    {% if result.computedSignature %}
+        <div class="hmac-signature-block">
+            <span class="app-field-label">Signature calculée</span>
+            <code class="hmac-signature">{{ result.computedSignature }}</code>
+        </div>
+    {% endif %}
+
+    {% if result.status.value == 'invalid' %}
+        <p class="app-note app-note--warning">Vérifiez le secret, l’algorithme, l’encodage et le préfixe de la configuration.</p>
+    {% elseif result.status.value == 'configuration_incomplete' and configuration %}
+        <p class="app-note app-note--warning">
+            <a href="{{ path('app_hmac_edit', {'id': configuration.id}) }}">Compléter la configuration</a>
+            avant de relancer la validation.
+        </p>
+    {% endif %}
+
+    <p class="help-text">Comparaison en temps constant (hash_equals) sur le corps brut de la requête.</p>
+</div>

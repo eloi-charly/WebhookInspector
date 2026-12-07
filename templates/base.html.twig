@@ -42,9 +42,7 @@
                             <a class="app-nav-link" href="{{ path('app_replay_index') }}"{% if current_route starts with 'app_replay_' %} aria-current="page"{% endif %}>Rejeux</a>
                         </li>
                         <li>
-                            <span class="app-nav-link app-nav-link--disabled" aria-disabled="true">
-                                HMAC<span class="visually-hidden"> (bientôt disponible)</span>
-                            </span>
+                            <a class="app-nav-link" href="{{ path('app_hmac_index') }}"{% if current_route starts with 'app_hmac_' %} aria-current="page"{% endif %}>HMAC</a>
                         </li>
                     </ul>
                 </nav>
