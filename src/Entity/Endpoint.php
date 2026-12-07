@@ -50,9 +50,23 @@ class Endpoint
     #[ORM\OrderBy(['receivedAt' => 'DESC', 'id' => 'DESC'])]
     private Collection $capturedRequests;
 
+    /**
+     * @var Collection<int, HmacConfiguration>
+     */
+    #[ORM\OneToMany(
+        mappedBy: 'endpoint',
+        targetEntity: HmacConfiguration::class,
+        cascade: ['remove'],
+        orphanRemoval: true,
+        fetch: 'EXTRA_LAZY',
+    )]
+    #[ORM\OrderBy(['name' => 'ASC'])]
+    private Collection $hmacConfigurations;
+
     public function __construct()
     {
         $this->capturedRequests = new ArrayCollection();
+        $this->hmacConfigurations = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -153,6 +167,40 @@ class Endpoint
     public function getRequestCount(): int
     {
         return $this->capturedRequests->count();
+    }
+
+    /**
+     * @return Collection<int, HmacConfiguration>
+     */
+    public function getHmacConfigurations(): Collection
+    {
+        return $this->hmacConfigurations;
+    }
+
+    public function addHmacConfiguration(HmacConfiguration $hmacConfiguration): static
+    {
+        if (!$this->hmacConfigurations->contains($hmacConfiguration)) {
+            $this->hmacConfigurations->add($hmacConfiguration);
+            $hmacConfiguration->setEndpoint($this);
+        }
+
+        return $this;
+    }
+
+    public function removeHmacConfiguration(HmacConfiguration $hmacConfiguration): static
+    {
+        if ($this->hmacConfigurations->removeElement($hmacConfiguration)) {
+            if ($hmacConfiguration->getEndpoint() === $this) {
+                $hmacConfiguration->setEndpoint(null);
+            }
+        }
+
+        return $this;
+    }
+
+    public function getHmacConfigurationCount(): int
+    {
+        return $this->hmacConfigurations->count();
     }
 
     public function isExpired(): bool
