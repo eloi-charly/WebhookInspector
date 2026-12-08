@@ -154,6 +154,7 @@ body {
 }
 
 .table-scroll {
+    position: relative;
     overflow-x: auto;
 }
 
@@ -298,6 +299,7 @@ body {
 @media (max-width: 760px) {
     .app-shell {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
     }
 
     .app-sidebar {
@@ -310,11 +312,14 @@ body {
 
     .app-nav-list {
         display: flex;
-        overflow-x: auto;
+        flex-wrap: wrap;
+        overflow-x: visible;
+        gap: 2px;
     }
 
     .app-nav-link {
         flex: 0 0 auto;
+        padding: 8px 7px;
     }
 
     .app-main {
@@ -367,7 +372,8 @@ body {
     outline-offset: 2px;
 }
 
-.btn[aria-disabled="true"] {
+.btn[aria-disabled="true"],
+.btn:disabled {
     opacity: .55;
     cursor: not-allowed;
 }
@@ -1638,13 +1644,33 @@ button.table-action {
     align-items: flex-end;
     gap: 10px;
     margin-bottom: 14px;
+    padding: 14px 16px;
+    border: 1px solid #e1e2df;
+    border-radius: 8px;
+    background: #fff;
 }
 
 .hmac-filter-field {
     display: flex;
+    flex: 1 1 260px;
     flex-direction: column;
     gap: 6px;
-    min-width: min(100%, 280px);
+    min-width: 0;
+}
+
+.hmac-empty-state {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+}
+
+.hmac-empty-state .empty-state {
+    padding: 0;
+}
+
+.hmac-empty-state .hmac-actions {
+    margin-top: 0;
 }
 
 .hmac-list-panel .table-scroll {
@@ -1659,6 +1685,15 @@ button.table-action {
     background: #eef7f5;
     color: #14532d;
     font-size: 10px;
+}
+
+.hmac-table tbody td > a {
+    color: #0f766e;
+    text-decoration: none;
+}
+
+.hmac-table tbody td > a:hover {
+    text-decoration: underline;
 }
 
 .hmac-table .table-actions {
@@ -1707,6 +1742,10 @@ button.table-action {
     align-items: center;
     gap: 8px;
     margin: 0;
+}
+
+.hmac-secret-toggle {
+    align-self: flex-start;
 }
 
 .hmac-secret-field {
@@ -1896,6 +1935,8 @@ button.table-action {
 }
 
 .hmac-endpoint-header {
+    max-width: 320px;
+    overflow-wrap: anywhere;
     font-size: 11px;
 }
 
@@ -1909,6 +1950,72 @@ button.table-action {
     text-decoration: underline;
 }
 
+@media (max-width: 760px) {
+    .hmac-list-panel .table-scroll {
+        overflow-x: visible;
+    }
+
+    .hmac-table {
+        min-width: 0;
+    }
+
+    .hmac-table thead {
+        display: none;
+    }
+
+    .hmac-table,
+    .hmac-table tbody,
+    .hmac-table tr,
+    .hmac-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .hmac-table tr {
+        padding: 10px 0;
+        border-bottom: 1px solid #eeefed;
+    }
+
+    .hmac-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .hmac-table td {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 5px 16px;
+        border: 0;
+        white-space: normal;
+        text-align: right;
+    }
+
+    .hmac-table td::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        color: #737780;
+        font-size: 11px;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .hmac-table td.table-actions {
+        justify-content: flex-end;
+        gap: 14px;
+        padding-top: 10px;
+        white-space: nowrap;
+    }
+
+    .hmac-table td.table-actions::before {
+        display: none;
+    }
+
+    .hmac-table td.table-actions > * + * {
+        margin-left: 0;
+    }
+}
+
 @media (min-width: 960px) {
     .hmac-validate-layout {
         grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
@@ -1916,6 +2023,22 @@ button.table-action {
 }
 
 @media (max-width: 640px) {
+    .hmac-header-actions {
+        width: 100%;
+    }
+
+    .hmac-header-actions .btn {
+        flex: 1 1 150px;
+    }
+
+    .hmac-filter-form {
+        padding: 12px;
+    }
+
+    .hmac-filter-form .btn {
+        flex: 1 1 100%;
+    }
+
     .hmac-form-grid {
         grid-template-columns: minmax(0, 1fr);
     }

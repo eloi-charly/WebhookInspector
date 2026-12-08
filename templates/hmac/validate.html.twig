@@ -49,7 +49,7 @@
                         {% endif %}
 
                         <div class="request-form-actions">
-                            <button class="btn btn-primary" type="submit">Valider la signature</button>
+                            <button class="btn btn-primary" type="submit"{% if not hasConfigurations %} disabled{% endif %}>Valider la signature</button>
                             <a class="btn" href="{{ path('app_hmac_validation_states') }}">Comprendre les résultats</a>
                         </div>
                     {{ form_end(form) }}

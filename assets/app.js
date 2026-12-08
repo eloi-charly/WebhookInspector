@@ -238,6 +238,7 @@ if (deleteHmacDialog && 'showModal' in deleteHmacDialog) {
     const deleteForm = deleteHmacDialog.querySelector('[data-hmac-delete-form]');
     const deleteToken = deleteHmacDialog.querySelector('[data-hmac-delete-token]');
     const deleteLabel = deleteHmacDialog.querySelector('[data-hmac-delete-label]');
+    let deleteTrigger = null;
 
     document.addEventListener('click', (event) => {
         if (!(event.target instanceof Element)) {
@@ -251,6 +252,7 @@ if (deleteHmacDialog && 'showModal' in deleteHmacDialog) {
                 return;
             }
 
+            deleteTrigger = trigger;
             deleteForm.action = trigger.dataset.hmacAction ?? deleteForm.action;
             deleteToken.value = trigger.dataset.hmacToken ?? '';
 
@@ -273,6 +275,14 @@ if (deleteHmacDialog && 'showModal' in deleteHmacDialog) {
         if (event.target === deleteHmacDialog) {
             deleteHmacDialog.close();
         }
+    });
+
+    deleteHmacDialog.addEventListener('close', () => {
+        if (deleteTrigger instanceof HTMLElement) {
+            deleteTrigger.focus();
+        }
+
+        deleteTrigger = null;
     });
 }
 
@@ -297,9 +307,19 @@ document.addEventListener('click', (event) => {
     toggle.textContent = target.hidden ? 'Remplacer le secret' : 'Annuler le remplacement';
     toggle.setAttribute('aria-expanded', target.hidden ? 'false' : 'true');
 
+    const secretInput = target.querySelector('input');
+
     if (!target.hidden) {
-        target.querySelector('input')?.focus();
+        secretInput?.focus();
+
+        return;
     }
+
+    if (secretInput instanceof HTMLInputElement) {
+        secretInput.value = '';
+    }
+
+    toggle.focus();
 });
 
 const hmacValidationForm = document.querySelector('[data-hmac-validation-form]');
