@@ -8,6 +8,8 @@ use App\Enum\ReplayErrorTypeEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Replay>
@@ -61,7 +63,7 @@ class ReplayRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('replay')
             ->andWhere('replay.capturedRequest = :capturedRequest')
-            ->setParameter('capturedRequest', $capturedRequest)
+            ->setParameter('capturedRequest', $capturedRequest->getId(), UuidType::NAME)
             ->orderBy('replay.createdAt', 'DESC')
             ->addOrderBy('replay.id', 'DESC')
             ->setMaxResults(1)
@@ -120,7 +122,7 @@ class ReplayRepository extends ServiceEntityRepository
         if (null !== $capturedRequest) {
             $queryBuilder
                 ->andWhere('replay.capturedRequest = :capturedRequest')
-                ->setParameter('capturedRequest', $capturedRequest);
+                ->setParameter('capturedRequest', $capturedRequest->getId(), UuidType::NAME);
         }
 
         if (null !== $method && '' !== $method) {
@@ -135,14 +137,14 @@ class ReplayRepository extends ServiceEntityRepository
             if (null !== $replayId) {
                 $queryBuilder
                     ->andWhere('replay.id = :replayId')
-                    ->setParameter('replayId', $replayId);
+                    ->setParameter('replayId', $replayId, UuidType::NAME);
             } else {
                 $capturedRequestId = $this->extractIdentifierId($search, 'req');
 
                 if (null !== $capturedRequestId) {
                     $queryBuilder
                         ->andWhere('captured_request.id = :capturedRequestId')
-                        ->setParameter('capturedRequestId', $capturedRequestId);
+                        ->setParameter('capturedRequestId', $capturedRequestId, UuidType::NAME);
                 } else {
                     $queryBuilder
                         ->andWhere('replay.destinationUrl LIKE :search')
@@ -179,14 +181,17 @@ class ReplayRepository extends ServiceEntityRepository
         }
     }
 
-    private function extractIdentifierId(string $search, string $prefix): ?int
+    private function extractIdentifierId(string $search, string $prefix): ?Uuid
     {
         $search = trim($search);
+        $prefixWithSeparator = $prefix.'_';
 
-        if (1 === preg_match(sprintf('/^%s_0*(\d+)$/i', preg_quote($prefix, '/')), $search, $matches)) {
-            return (int) $matches[1];
+        if (!str_starts_with(strtolower($search), $prefixWithSeparator)) {
+            return null;
         }
 
-        return null;
+        $identifier = substr($search, \strlen($prefixWithSeparator));
+
+        return Uuid::isValid($identifier) ? Uuid::fromString($identifier) : null;
     }
 }

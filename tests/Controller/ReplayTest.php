@@ -33,8 +33,8 @@ final class ReplayTest extends WebTestCase
     public function testIndexListsAndFiltersReplays(): void
     {
         $capturedRequest = $this->createCapturedRequest();
-        $this->createReplay($capturedRequest, 'https://example.com/hooks/orders', 200, null, null);
-        $this->createReplay($capturedRequest, 'https://example.com/hooks/failed', 500, null, null);
+        $successReplay = $this->createReplay($capturedRequest, 'https://example.com/hooks/orders', 200, null, null);
+        $httpErrorReplay = $this->createReplay($capturedRequest, 'https://example.com/hooks/failed', 500, null, null);
         $this->createReplay($capturedRequest, 'https://example.com/hooks/network', null, ReplayErrorTypeEnum::NETWORK, 'Impossible de joindre la destination.');
         $this->createReplay($capturedRequest, 'http://127.0.0.1:8000/test', null, ReplayErrorTypeEnum::SSRF, 'Destination bloquée.');
 
@@ -43,7 +43,7 @@ final class ReplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Rejeux');
         self::assertSame(4, $crawler->filter('.replay-row')->count());
-        self::assertSelectorTextContains('.replay-table', 'rep_00000001');
+        self::assertSelectorTextContains('.replay-table', $successReplay->getIdentifier());
         self::assertSelectorTextContains('.replay-table', 'https://example.com/hooks/orders');
         self::assertSelectorTextContains('.replay-table', '142 ms');
 
@@ -71,7 +71,7 @@ final class ReplayTest extends WebTestCase
         self::assertSame(1, $crawler->filter('.replay-row')->count());
         self::assertSelectorTextContains('.replay-row', 'Refusé (SSRF)');
 
-        $crawler = $this->client->request('GET', '/replays?q=rep_00000002');
+        $crawler = $this->client->request('GET', '/replays?q='.$httpErrorReplay->getIdentifier());
 
         self::assertResponseIsSuccessful();
         self::assertSame(1, $crawler->filter('.replay-row')->count());
@@ -115,7 +115,7 @@ final class ReplayTest extends WebTestCase
         $replay = static::getContainer()->get(ReplayRepository::class)->findOneBy([]);
 
         self::assertInstanceOf(Replay::class, $replay);
-        self::assertSame($capturedRequest->getId(), $replay->getCapturedRequest()?->getId());
+        self::assertSame((string) $capturedRequest->getId(), (string) $replay->getCapturedRequest()?->getId());
         self::assertSame('https://example.com/hooks/orders', $replay->getDestinationUrl());
     }
 
@@ -150,10 +150,10 @@ final class ReplayTest extends WebTestCase
         $replays = static::getContainer()->get(ReplayRepository::class)->findBy([], ['id' => 'ASC']);
 
         self::assertCount(2, $replays);
-        self::assertSame($replay->getId(), $replays[0]->getId());
+        self::assertSame((string) $replay->getId(), (string) $replays[0]->getId());
         self::assertSame('https://example.com/hooks/orders', $replays[0]->getDestinationUrl());
         self::assertSame('POST', $replays[0]->getMethod());
-        self::assertNotSame($replay->getId(), $replays[1]->getId());
+        self::assertNotSame((string) $replay->getId(), (string) $replays[1]->getId());
         self::assertSame('PUT', $replays[1]->getMethod());
         self::assertSame('https://example.com/hooks/orders-v2', $replays[1]->getDestinationUrl());
         self::assertSame('{"order_id":12345,"total":200}', $replays[1]->getBody());

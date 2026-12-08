@@ -3,10 +3,13 @@
 namespace App\Entity;
 
 use App\Repository\CapturedRequestRepository;
+use App\Service\UuidGenerator;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: CapturedRequestRepository::class)]
 #[ORM\Index(name: 'IDX_CAPTURED_REQUEST_ENDPOINT', columns: ['endpoint_id'])]
@@ -14,10 +17,11 @@ use Doctrine\ORM\Mapping as ORM;
 class CapturedRequest
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(UuidGenerator::class)]
+    #[ORM\Column(type: UuidType::NAME, unique: true)]
     // @phpstan-ignore property.unusedType (Doctrine assigns the identifier via reflection.)
-    private ?int $id = null;
+    private ?Uuid $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'capturedRequests')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -80,14 +84,14 @@ class CapturedRequest
         $this->replays = new ArrayCollection();
     }
 
-    public function getId(): ?int
+    public function getId(): ?Uuid
     {
         return $this->id;
     }
 
     public function getIdentifier(): string
     {
-        return sprintf('req_%08d', $this->id ?? 0);
+        return 'req_'.($this->id?->toRfc4122() ?? '');
     }
 
     public function getEndpoint(): ?Endpoint

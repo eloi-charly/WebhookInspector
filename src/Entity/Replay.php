@@ -4,8 +4,11 @@ namespace App\Entity;
 
 use App\Enum\ReplayErrorTypeEnum;
 use App\Repository\ReplayRepository;
+use App\Service\UuidGenerator;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: ReplayRepository::class)]
 #[ORM\Index(name: 'IDX_REPLAY_CAPTURED_REQUEST', columns: ['captured_request_id'])]
@@ -13,10 +16,11 @@ use Doctrine\ORM\Mapping as ORM;
 class Replay
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(UuidGenerator::class)]
+    #[ORM\Column(type: UuidType::NAME, unique: true)]
     // @phpstan-ignore property.unusedType (Doctrine assigns the identifier via reflection.)
-    private ?int $id = null;
+    private ?Uuid $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'replays')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -61,14 +65,14 @@ class Replay
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
 
-    public function getId(): ?int
+    public function getId(): ?Uuid
     {
         return $this->id;
     }
 
     public function getIdentifier(): string
     {
-        return sprintf('rep_%08d', $this->id ?? 0);
+        return 'rep_'.($this->id?->toRfc4122() ?? '');
     }
 
     public function getCapturedRequest(): ?CapturedRequest

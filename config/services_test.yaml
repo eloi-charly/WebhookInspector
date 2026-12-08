@@ -1,0 +1,5 @@
+services:
+    # Les tests provoquent volontairement des 404/403 : on évite que
+    # l'exception listener les écrive sur stderr pendant PHPUnit.
+    logger:
+        class: Psr\Log\NullLogger
