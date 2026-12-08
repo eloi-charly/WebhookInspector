@@ -7,6 +7,7 @@ use App\Dto\TestRequestResult;
 use App\Repository\CapturedRequestRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Uid\Uuid;
 
 final readonly class TestRequestSender
 {
@@ -52,8 +53,12 @@ final readonly class TestRequestSender
         $requestId = $response->headers->get('X-Request-Id');
         $capturedRequest = null;
 
-        if (null !== $requestId && 1 === preg_match('/^req_0*(\d+)$/', $requestId, $matches)) {
-            $capturedRequest = $this->capturedRequestRepository->find((int) $matches[1]);
+        if (null !== $requestId && str_starts_with($requestId, 'req_')) {
+            $identifier = substr($requestId, 4);
+
+            if (Uuid::isValid($identifier)) {
+                $capturedRequest = $this->capturedRequestRepository->find(Uuid::fromString($identifier));
+            }
         }
 
         return new TestRequestResult(

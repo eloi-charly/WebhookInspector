@@ -43,12 +43,12 @@ final class CapturedRequestTest extends WebTestCase
         ], '{"order_id":12345}');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('req_00000001', $this->client->getResponse()->headers->get('X-Request-Id'));
 
         $capturedRequest = $this->getRepository()->findOneBy(['endpoint' => $endpoint]);
 
         self::assertInstanceOf(CapturedRequest::class, $capturedRequest);
-        self::assertSame($endpoint->getId(), $capturedRequest->getEndpoint()?->getId());
+        self::assertSame($capturedRequest->getIdentifier(), $this->client->getResponse()->headers->get('X-Request-Id'));
+        self::assertSame((string) $endpoint->getId(), (string) $capturedRequest->getEndpoint()?->getId());
         self::assertSame('POST', $capturedRequest->getMethod());
         self::assertSame('/webhooks/'.$endpoint->getId(), $capturedRequest->getPath());
         self::assertSame('{"order_id":12345}', $capturedRequest->getBody());
@@ -104,8 +104,8 @@ final class CapturedRequestTest extends WebTestCase
     public function testRequestsIndexListsAndFiltersRequests(): void
     {
         $endpoint = $this->createEndpoint();
-        $this->createCapturedRequest($endpoint, 'POST', '2026-12-06 10:00');
-        $this->createCapturedRequest($endpoint, 'GET', '2026-12-07 10:00');
+        $firstRequest = $this->createCapturedRequest($endpoint, 'POST', '2026-12-06 10:00');
+        $secondRequest = $this->createCapturedRequest($endpoint, 'GET', '2026-12-07 10:00');
         $this->createCapturedRequest($endpoint, 'POST', '2026-12-07 11:00');
 
         $crawler = $this->client->request('GET', '/requests?method=POST');
@@ -114,17 +114,17 @@ final class CapturedRequestTest extends WebTestCase
         self::assertSame(2, $crawler->filter('.request-row')->count());
         self::assertSelectorTextContains('.request-list-panel', 'Shopify commandes');
 
-        $crawler = $this->client->request('GET', '/requests?q=req_00000002');
+        $crawler = $this->client->request('GET', '/requests?q='.$secondRequest->getIdentifier());
 
         self::assertResponseIsSuccessful();
         self::assertSame(1, $crawler->filter('.request-row')->count());
-        self::assertSelectorTextContains('.request-row', 'req_00000002');
+        self::assertSelectorTextContains('.request-row', $secondRequest->getIdentifier());
 
         $crawler = $this->client->request('GET', '/requests?date=2026-12-06');
 
         self::assertResponseIsSuccessful();
         self::assertSame(1, $crawler->filter('.request-row')->count());
-        self::assertSelectorTextContains('.request-row', 'req_00000001');
+        self::assertSelectorTextContains('.request-row', $firstRequest->getIdentifier());
 
         $this->client->request('GET', '/requests?method=GET');
 
@@ -137,13 +137,13 @@ final class CapturedRequestTest extends WebTestCase
         $endpoint = $this->createEndpoint();
         $otherEndpoint = $this->createEndpoint();
         $this->createCapturedRequest($endpoint, 'POST', '2026-12-07 10:00');
-        $this->createCapturedRequest($otherEndpoint, 'POST', '2026-12-07 11:00');
+        $otherRequest = $this->createCapturedRequest($otherEndpoint, 'POST', '2026-12-07 11:00');
 
         $crawler = $this->client->request('GET', '/requests?endpoint='.$otherEndpoint->getId());
 
         self::assertResponseIsSuccessful();
         self::assertSame(1, $crawler->filter('.request-row')->count());
-        self::assertSelectorTextContains('.request-row', 'req_00000002');
+        self::assertSelectorTextContains('.request-row', $otherRequest->getIdentifier());
         self::assertSelectorExists('option[value="'.$otherEndpoint->getId().'"][selected]');
     }
 
@@ -245,13 +245,13 @@ final class CapturedRequestTest extends WebTestCase
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(303);
-        self::assertMatchesRegularExpression('#^/replays/\d+$#', (string) $this->client->getResponse()->headers->get('Location'));
+        self::assertMatchesRegularExpression('#^/replays/[0-9a-fA-F-]{36}$#', (string) $this->client->getResponse()->headers->get('Location'));
 
         $replay = static::getContainer()->get(ReplayRepository::class)->findOneBy([]);
 
         self::assertInstanceOf(Replay::class, $replay);
-        self::assertSame('rep_00000001', $replay->getIdentifier());
-        self::assertSame($capturedRequest->getId(), $replay->getCapturedRequest()?->getId());
+        self::assertMatchesRegularExpression('/^rep_[0-9a-fA-F-]{36}$/', $replay->getIdentifier());
+        self::assertSame((string) $capturedRequest->getId(), (string) $replay->getCapturedRequest()?->getId());
         self::assertSame('POST', $replay->getMethod());
         self::assertSame('https://example.test/hooks/orders', $replay->getDestinationUrl());
         self::assertSame('{"order_id":12345,"total":200,"currency":"EUR"}', $replay->getBody());
@@ -326,7 +326,7 @@ final class CapturedRequestTest extends WebTestCase
         $crawler = $this->client->request('GET', '/requests/'.$capturedRequest->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'req_00000001');
+        self::assertSelectorTextContains('h1', $capturedRequest->getIdentifier());
         self::assertSelectorTextContains('.request-tab-panel pre', '"order_id": 12345');
         self::assertSelectorTextContains('.request-tab-panel pre', '"currency": "EUR"');
         self::assertSelectorTextContains('.request-list-item', 'POST');
@@ -382,7 +382,7 @@ final class CapturedRequestTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame("\x00\x01binary-content", $this->client->getResponse()->getContent());
         self::assertSame(
-            'attachment; filename="req_00000001.bin"',
+            sprintf('attachment; filename="%s.bin"', $capturedRequest->getIdentifier()),
             $this->client->getResponse()->headers->get('Content-Disposition'),
         );
     }

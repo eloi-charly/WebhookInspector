@@ -124,7 +124,7 @@ final class CapturedRequestController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_captured_request_edit', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/{id}/edit', name: 'app_captured_request_edit', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function edit(CapturedRequest $capturedRequest): Response
     {
         return $this->redirectToRoute('app_replay_new', [
@@ -132,7 +132,7 @@ final class CapturedRequestController extends AbstractController
         ], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/{id}', name: 'app_captured_request_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/{id}', name: 'app_captured_request_show', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function show(
         Request $request,
         CapturedRequest $capturedRequest,
@@ -190,7 +190,7 @@ final class CapturedRequestController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/delete', name: 'app_captured_request_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[Route('/{id}/delete', name: 'app_captured_request_delete', methods: ['POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function delete(
         Request $request,
         CapturedRequest $capturedRequest,
@@ -236,18 +236,15 @@ final class CapturedRequestController extends AbstractController
         $ids = [];
 
         foreach ($request->getPayload()->all('ids') as $id) {
-            if (!is_scalar($id)) {
+            if (!is_string($id) || !Uuid::isValid($id)) {
                 continue;
             }
 
-            $validId = filter_var($id, \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-            if (false !== $validId) {
-                $ids[] = $validId;
-            }
+            $uuid = Uuid::fromString($id);
+            $ids[(string) $uuid] = $uuid;
         }
 
-        $deletedRequests = $capturedRequestRepository->deleteByIds(array_values(array_unique($ids)));
+        $deletedRequests = $capturedRequestRepository->deleteByIds(array_values($ids));
 
         $this->addFlash(
             'success',
@@ -266,7 +263,7 @@ final class CapturedRequestController extends AbstractController
         );
     }
 
-    #[Route('/{id}/body', name: 'app_captured_request_body', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/{id}/body', name: 'app_captured_request_body', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function body(CapturedRequest $capturedRequest): Response
     {
         $response = new Response($capturedRequest->getBody());

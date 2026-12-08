@@ -14,6 +14,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Uid\Uuid;
 
 #[Route('/hmac')]
 final class HmacValidationController extends AbstractController
@@ -26,10 +27,10 @@ final class HmacValidationController extends AbstractController
         HmacValidator $hmacValidator,
     ): Response {
         $validationData = new HmacValidationData();
-        $capturedRequestId = $request->query->getInt('request');
+        $capturedRequestId = $request->query->getString('request');
 
-        if ($capturedRequestId > 0) {
-            $capturedRequest = $capturedRequestRepository->find($capturedRequestId);
+        if (Uuid::isValid($capturedRequestId)) {
+            $capturedRequest = $capturedRequestRepository->find(Uuid::fromString($capturedRequestId));
 
             if (null === $capturedRequest) {
                 throw $this->createNotFoundException('La requête demandée n’existe pas.');

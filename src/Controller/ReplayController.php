@@ -18,6 +18,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Uid\Uuid;
 
 #[Route('/replays')]
 final class ReplayController extends AbstractController
@@ -39,10 +40,10 @@ final class ReplayController extends AbstractController
         CapturedRequestRepository $capturedRequestRepository,
     ): Response {
         $filterRequest = null;
-        $requestId = $request->query->getInt('request');
+        $requestId = $request->query->getString('request');
 
-        if ($requestId > 0) {
-            $filterRequest = $capturedRequestRepository->find($requestId);
+        if (Uuid::isValid($requestId)) {
+            $filterRequest = $capturedRequestRepository->find(Uuid::fromString($requestId));
 
             if (null === $filterRequest) {
                 throw $this->createNotFoundException('La requête source demandée n’existe pas.');
@@ -76,10 +77,10 @@ final class ReplayController extends AbstractController
         ReplayService $replayService,
     ): Response {
         $source = null;
-        $requestId = $request->query->getInt('request');
+        $requestId = $request->query->getString('request');
 
-        if ($requestId > 0) {
-            $source = $capturedRequestRepository->find($requestId);
+        if (Uuid::isValid($requestId)) {
+            $source = $capturedRequestRepository->find(Uuid::fromString($requestId));
 
             if (null === $source) {
                 throw $this->createNotFoundException('La requête source demandée n’existe pas.');
@@ -116,7 +117,7 @@ final class ReplayController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_replay_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/{id}', name: 'app_replay_show', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function show(Replay $replay, ReplayPresenter $replayPresenter): Response
     {
         return $this->render('replay/show.html.twig', [
@@ -125,7 +126,7 @@ final class ReplayController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_replay_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
+    #[Route('/{id}/edit', name: 'app_replay_edit', methods: ['GET', 'POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function edit(
         Request $request,
         Replay $replay,
@@ -159,7 +160,7 @@ final class ReplayController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/delete', name: 'app_replay_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[Route('/{id}/delete', name: 'app_replay_delete', methods: ['POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
     public function delete(Request $request, Replay $replay, ReplayRepository $replayRepository): Response
     {
         if (!$this->isCsrfTokenValid('delete_replay'.$replay->getId(), $request->getPayload()->getString('_token'))) {

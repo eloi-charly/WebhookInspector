@@ -5,10 +5,10 @@ namespace App\Repository;
 use App\Entity\CapturedRequest;
 use App\Entity\Endpoint;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<CapturedRequest>
@@ -127,7 +127,7 @@ class CapturedRequestRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param list<int> $ids
+     * @param list<Uuid> $ids
      */
     public function deleteByIds(array $ids): int
     {
@@ -135,12 +135,15 @@ class CapturedRequestRepository extends ServiceEntityRepository
             return 0;
         }
 
-        return (int) $this->createQueryBuilder('captured_request')
-            ->delete()
-            ->andWhere('captured_request.id IN (:ids)')
-            ->setParameter('ids', $ids, ArrayParameterType::INTEGER)
-            ->getQuery()
-            ->execute();
+        $requests = $this->findBy(['id' => $ids]);
+
+        foreach ($requests as $request) {
+            $this->getEntityManager()->remove($request);
+        }
+
+        $this->getEntityManager()->flush();
+
+        return \count($requests);
     }
 
     private function applyFilters(
@@ -168,7 +171,7 @@ class CapturedRequestRepository extends ServiceEntityRepository
             if (null !== $requestId) {
                 $queryBuilder
                     ->andWhere('captured_request.id = :requestId')
-                    ->setParameter('requestId', $requestId);
+                    ->setParameter('requestId', $requestId, UuidType::NAME);
             } else {
                 $queryBuilder
                     ->andWhere('captured_request.path LIKE :search')
@@ -185,16 +188,14 @@ class CapturedRequestRepository extends ServiceEntityRepository
         }
     }
 
-    private function extractRequestId(string $search): ?int
+    private function extractRequestId(string $search): ?Uuid
     {
-        if (ctype_digit($search)) {
-            return (int) $search;
+        $search = trim($search);
+
+        if (str_starts_with(strtolower($search), 'req_')) {
+            $search = substr($search, 4);
         }
 
-        if (1 === preg_match('/^req_0*(\d+)$/i', trim($search), $matches)) {
-            return (int) $matches[1];
-        }
-
-        return null;
+        return Uuid::isValid($search) ? Uuid::fromString($search) : null;
     }
 }
