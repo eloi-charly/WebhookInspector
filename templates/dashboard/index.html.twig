@@ -1,0 +1,118 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="dashboard">
+        <header class="dashboard-header">
+            <h1>Tableau de bord</h1>
+            <p>Vue d’ensemble de vos endpoints et des requêtes capturées</p>
+        </header>
+
+        <section class="stats-grid" aria-label="Statistiques">
+            <article class="metric-card">
+                <span>Endpoints actifs</span>
+                <strong>{{ activeEndpointCount }}</strong>
+            </article>
+            <article class="metric-card">
+                <span>Requêtes reçues</span>
+                <strong>{{ requestCount }}</strong>
+            </article>
+            <article class="metric-card">
+                <span>Reçues aujourd’hui</span>
+                <strong>{{ todayRequestCount }}</strong>
+            </article>
+            <article class="metric-card">
+                <span>Rejeux effectués</span>
+                <strong>{{ replayCount }}</strong>
+            </article>
+        </section>
+
+        <section class="panel endpoints-panel" aria-labelledby="endpoints-title">
+            <div class="panel-heading">
+                <h2 id="endpoints-title">Mes endpoints</h2>
+                <span>{{ endpointCount }} endpoint{{ endpointCount > 1 ? 's' : '' }}</span>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nom</th>
+                            <th scope="col">URL webhook</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Req.</th>
+                            <th scope="col">Expire le</th>
+                            <th scope="col"><span class="visually-hidden">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for endpoint in endpoints %}
+                            <tr>
+                                <th scope="row">{{ endpoint.name }}</th>
+                                <td><code>{{ path('app_webhook_receive', {'id': endpoint.id}) }}</code></td>
+                                <td><span class="status-badge status-{{ endpoint.effectiveStatus.value|lower }}">{{ endpoint.effectiveStatus.label }}</span></td>
+                                <td>
+                                    <a class="table-action" href="{{ path('app_captured_request_index', {'endpoint': endpoint.id}) }}">{{ endpoint.requestCount }}</a>
+                                </td>
+                                <td>{{ endpoint.expiresAt ? endpoint.expiresAt|date('d/m/Y H:i') : 'Jamais' }}</td>
+                                <td><a class="table-action" href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">Ouvrir</a></td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6">Aucun endpoint pour le moment. <a href="{{ path('app_endpoint_new') }}">Créer un endpoint</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel create-panel" aria-labelledby="create-endpoint-title">
+            <h2 id="create-endpoint-title">Créer un endpoint</h2>
+            <div class="create-fields">
+                <p>Générez une URL temporaire pour recevoir et inspecter des webhooks.</p>
+                <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+            </div>
+        </section>
+
+        <section class="panel recent-panel" aria-labelledby="requests-title">
+            <div class="panel-heading">
+                <h2 id="requests-title">Dernières requêtes reçues</h2>
+                <a class="table-action" href="{{ path('app_captured_request_index') }}">Tout voir</a>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table request-table">
+                    <thead class="visually-hidden">
+                        <tr>
+                            <th scope="col">Méthode</th>
+                            <th scope="col">Endpoint</th>
+                            <th scope="col">Type de contenu</th>
+                            <th scope="col">Taille</th>
+                            <th scope="col">Statut HTTP</th>
+                            <th scope="col">Reçue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for capturedRequest in recentRequests %}
+                            {% set responseStatusClass = capturedRequest.responseStatus >= 500 ? 'error' : (capturedRequest.responseStatus >= 400 ? 'disabled' : 'active') %}
+                            <tr>
+                                <td><span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span></td>
+                                <td>
+                                    <a class="table-action" href="{{ path('app_captured_request_show', {'id': capturedRequest.id}) }}">{{ capturedRequest.endpoint.name }}</a>
+                                </td>
+                                <td><code>{{ capturedRequest.contentType ?: '—' }}</code></td>
+                                <td>{{ capturedRequest.bodySize|format_bytes }}</td>
+                                <td><span class="status-badge status-{{ responseStatusClass }}">{{ capturedRequest.responseStatus }}</span></td>
+                                <td>{{ capturedRequest.receivedAt|time_ago }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6">Aucune requête capturée pour le moment.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+{% endblock %}

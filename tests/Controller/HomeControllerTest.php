@@ -2,7 +2,6 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\CapturedRequest;
 use App\Entity\Endpoint;
 use App\Enum\EndpointAllowedMethodsEnum;
 use App\Enum\EndpointStatusEnum;
@@ -10,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 final class HomeControllerTest extends WebTestCase
 {
@@ -25,112 +25,113 @@ final class HomeControllerTest extends WebTestCase
         $schemaTool->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
     }
 
-    public function testIndex(): void
+    public function testIndexRendersThePublicLandingPage(): void
     {
-        $this->client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.app-brand', 'Webhook Inspector');
-        self::assertSelectorTextContains('nav[aria-label="Navigation principale"]', 'Tableau de bord');
-        self::assertSelectorTextContains('main h1', 'Tableau de bord');
-        self::assertSelectorTextContains('section[aria-labelledby="endpoints-title"]', 'Mes endpoints');
-        self::assertSelectorTextContains('section[aria-labelledby="requests-title"]', 'Dernières requêtes reçues');
         self::assertSelectorExists('html[lang="fr"]');
         self::assertSelectorExists('meta[name="viewport"][content="width=device-width, initial-scale=1"]');
+        self::assertSelectorTextContains('h1', 'Recevez, inspectez et rejouez vos webhooks');
+        self::assertSelectorTextContains('.home-hero', 'Outil open source pour développeurs');
+        self::assertSelectorTextContains('header .site-logo', 'Webhook Inspector');
+        self::assertSelectorExists('nav[aria-label="Principal"]');
+        self::assertSelectorExists('section#fonctionnalites');
+        self::assertSelectorExists('section#guides');
+        self::assertSelectorExists('section#a-propos');
+        self::assertSelectorTextContains('footer', 'Webhook Inspector');
+        self::assertSelectorTextContains('footer', 'Conçu et développé par Randriamihaingo Herinandrianina Eloi Charly');
+        self::assertSelectorNotExists('aside.app-sidebar');
     }
 
-    public function testDashboardShowsRealCapturedRequests(): void
-    {
-        $endpoint = $this->createEndpoint();
-        $this->createCapturedRequest($endpoint, 'POST', '{"event":"order.created"}');
-
-        $this->client->request('GET', '/');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(1) strong', '1');
-        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(2) strong', '1');
-        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(3) strong', '1');
-        self::assertSelectorTextContains('.stats-grid .metric-card:nth-child(4) strong', '0');
-        self::assertSelectorTextContains('.recent-panel', 'Shopify commandes');
-        self::assertSelectorTextContains('.recent-panel', 'POST');
-        self::assertSelectorTextContains('.recent-panel', '200');
-    }
-
-    public function testSidebarUsesSemanticNavigationList(): void
+    public function testQuickStartFormRendersEndpointFields(): void
     {
         $crawler = $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(5, $crawler->filter('aside.app-sidebar nav[aria-label="Navigation principale"] ul.app-nav-list > li'));
-        self::assertCount(0, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
-        self::assertCount(0, $crawler->filter('.app-nav-list a[href="#"]'));
-        self::assertCount(1, $crawler->filter('.app-nav-list a[href="/requests"]'));
-        self::assertCount(1, $crawler->filter('.app-nav-list a[href="/replays"]'));
-        self::assertCount(1, $crawler->filter('.app-nav-list a[href="/hmac"]'));
+        self::assertSelectorExists('form[name="quick_endpoint"]');
+        self::assertSelectorExists('input[name="quick_endpoint[name]"]');
+        self::assertSelectorExists('select[name="quick_endpoint[lifetime]"]');
+        self::assertCount(3, $crawler->filter('select[name="quick_endpoint[lifetime]"] option'));
+        self::assertSelectorTextContains('select[name="quick_endpoint[lifetime]"]', '24 heures');
+        self::assertSelectorTextContains('select[name="quick_endpoint[lifetime]"]', '1 heure');
+        self::assertSelectorTextContains('select[name="quick_endpoint[lifetime]"]', '7 jours');
+        self::assertSelectorTextContains('.quick-start button[type="submit"]', 'Générer l’URL');
     }
 
-    public function testSidebarHighlightsCurrentPage(): void
+    public function testFeatureFiltersAreConnectedToFeatureCards(): void
     {
         $crawler = $this->client->request('GET', '/');
-        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
-        self::assertCount(1, $active);
-        self::assertSame('Tableau de bord', trim($active->text()));
 
-        $crawler = $this->client->request('GET', '/endpoint/new');
-        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
-        self::assertCount(1, $active);
-        self::assertSame('Endpoints', trim($active->text()));
-
-        $crawler = $this->client->request('GET', '/requests');
-        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
-        self::assertCount(1, $active);
-        self::assertSame('Requêtes', trim($active->text()));
-
-        $crawler = $this->client->request('GET', '/replays');
-        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
-        self::assertCount(1, $active);
-        self::assertSame('Rejeux', trim($active->text()));
-
-        $crawler = $this->client->request('GET', '/hmac');
-        $active = $crawler->filter('.app-nav-list [aria-current="page"]');
-        self::assertCount(1, $active);
-        self::assertSame('HMAC', trim($active->text()));
+        self::assertResponseIsSuccessful();
+        self::assertCount(5, $crawler->filter('[data-feature-filter]'));
+        self::assertCount(6, $crawler->filter('[data-feature-category]'));
+        self::assertSelectorExists('article#securite[data-feature-category="Rejeu"]');
     }
 
-    private function createEndpoint(): Endpoint
+    public function testCreatingAnEndpointFromTheHomepageShowsItsUrl(): void
     {
-        $endpoint = (new Endpoint())
-            ->setName('Shopify commandes')
-            ->setAllowedMethods(EndpointAllowedMethodsEnum::ALL)
-            ->setCreatedAt(new \DateTimeImmutable('-1 minute'))
-            ->setExpiresAt(new \DateTimeImmutable('+1 hour'))
-            ->setStatus(EndpointStatusEnum::ACTIVE);
+        $crawler = $this->client->request('GET', '/');
+
+        $form = $crawler->selectButton('Générer l’URL')->form([
+            'quick_endpoint[name]' => 'Shopify commandes',
+            'quick_endpoint[lifetime]' => '7d',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('created=', $this->client->getRequest()->getUri());
+        self::assertSelectorTextContains('.endpoint-ready h2', 'Shopify commandes');
+        self::assertSelectorExists('.endpoint-ready [data-copy-target="#home-webhook-url"]');
+        self::assertSelectorTextContains('.endpoint-ready', 'Expire le');
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist($endpoint);
-        $entityManager->flush();
+        $endpoint = $entityManager->getRepository(Endpoint::class)->findOneBy(['name' => 'Shopify commandes']);
 
-        return $endpoint;
+        self::assertInstanceOf(Endpoint::class, $endpoint);
+        self::assertSame(EndpointAllowedMethodsEnum::ALL, $endpoint->getAllowedMethods());
+        self::assertSame(EndpointStatusEnum::ACTIVE, $endpoint->getStatus());
+        self::assertNotNull($endpoint->getCreatedAt());
+        self::assertNotNull($endpoint->getExpiresAt());
+        self::assertEqualsWithDelta(
+            (new \DateTimeImmutable('+7 days'))->getTimestamp(),
+            $endpoint->getExpiresAt()->getTimestamp(),
+            5,
+        );
     }
 
-    private function createCapturedRequest(Endpoint $endpoint, string $method, string $body): void
+    public function testCreatingAnEndpointWithoutANameShowsAValidationError(): void
     {
-        $capturedRequest = (new CapturedRequest())
-            ->setEndpoint($endpoint)
-            ->setMethod($method)
-            ->setPath('/webhooks/'.$endpoint->getId())
-            ->setHeader(['content-type' => ['application/json']])
-            ->setQueryParameters([])
-            ->setIpAddress('127.0.0.1')
-            ->setUserAgent('PHPUnit')
-            ->setBody($body)
-            ->setContentType('application/json')
-            ->setBodySize(\strlen($body))
-            ->setResponseStatus(200)
-            ->setReceivedAt(new \DateTimeImmutable());
+        $crawler = $this->client->request('GET', '/');
+
+        $form = $crawler->selectButton('Générer l’URL')->form([
+            'quick_endpoint[name]' => '',
+            'quick_endpoint[lifetime]' => '24h',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorTextContains('.quick-start__errors', 'Donnez un nom à votre endpoint.');
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $entityManager->persist($capturedRequest);
-        $entityManager->flush();
+        self::assertCount(0, $entityManager->getRepository(Endpoint::class)->findAll());
+    }
+
+    public function testLegalPageIsReachableFromTheFooter(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+
+        self::assertCount(1, $crawler->filter('footer a[href="/legal#confidentialite"]'));
+        self::assertCount(1, $crawler->filter('footer a[href="/legal#conditions"]'));
+
+        $this->client->request('GET', '/legal');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Informations légales');
+        self::assertSelectorExists('#confidentialite');
+        self::assertSelectorExists('#conditions');
     }
 }
