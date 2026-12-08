@@ -1,0 +1,51 @@
+{% extends 'base_public.html.twig' %}
+
+{% block title %}Informations légales | Webhook Inspector{% endblock %}
+{% block meta_description %}Politique de confidentialité et conditions d’utilisation de Webhook Inspector.{% endblock %}
+
+{% block body %}
+    <section class="home-section" aria-labelledby="legal-title">
+        <div class="site-container">
+            <header class="section-heading">
+                <h1 id="legal-title">Informations légales</h1>
+                <p class="section-heading__lede">Les règles de confidentialité et d’utilisation de Webhook Inspector.</p>
+            </header>
+
+            <div class="legal-layout">
+                <article class="card legal-card" id="confidentialite" aria-labelledby="privacy-title">
+                    <h2 id="privacy-title">Politique de confidentialité</h2>
+                    <p>Webhook Inspector est un outil de diagnostic destiné aux développeurs. Aucun compte utilisateur n’est nécessaire pour créer un endpoint temporaire.</p>
+
+                    <h3>Données traitées</h3>
+                    <p>Les requêtes reçues sur un endpoint sont enregistrées afin de permettre leur inspection : méthode HTTP, chemin, en-têtes, paramètres, adresse IP, User-Agent et corps brut. Ces données peuvent contenir des informations sensibles envoyées par vos services.</p>
+
+                    <h3>Durée de conservation</h3>
+                    <p>Un endpoint expire après la durée choisie lors de sa création (1 heure, 24 heures ou 7 jours). Les requêtes capturées sont conservées jusqu’à l’expiration de l’endpoint, puis supprimées automatiquement après une période de rétention de 24 heures.</p>
+
+                    <h3>Sécurité</h3>
+                    <p>Les secrets HMAC sont chiffrés au repos et ne sont jamais réaffichés en clair. Les destinations de rejeu locales, privées et réservées sont bloquées. Ne transmettez pas de données que vous ne souhaitez pas voir transiter par un service de diagnostic.</p>
+
+                    <h3>Contact</h3>
+                    <p>Pour toute question relative à ces données, ouvrez une issue sur le <a href="https://github.com/eloi-charly/WebhookInspector/issues" target="_blank" rel="noopener noreferrer">dépôt GitHub du projet</a>.</p>
+                </article>
+
+                <article class="card legal-card" id="conditions" aria-labelledby="terms-title">
+                    <h2 id="terms-title">Conditions d’utilisation</h2>
+                    <p>Webhook Inspector est fourni comme outil de développement pour recevoir, inspecter et rejouer des requêtes HTTP. Son utilisation implique l’acceptation des conditions ci-dessous.</p>
+
+                    <h3>Usage autorisé</h3>
+                    <p>Vous devez utiliser le service uniquement pour des intégrations et des tests que vous êtes autorisé à effectuer. Il est interdit d’envoyer du contenu illicite, de tenter de contourner les protections du service ou de l’utiliser pour cibler des systèmes tiers sans autorisation.</p>
+
+                    <h3>Disponibilité</h3>
+                    <p>Le service est proposé sans garantie de disponibilité. Les endpoints sont temporaires et peuvent expirer, être désactivés ou être supprimés. Conservez une copie des informations dont vous avez besoin.</p>
+
+                    <h3>Responsabilité</h3>
+                    <p>Vous restez responsable des données envoyées vers vos endpoints et des requêtes que vous rejouez. Le projet ne peut être tenu responsable des pertes de données ou des dommages résultant de l’utilisation de l’outil.</p>
+
+                    <h3>Code source</h3>
+                    <p>Le code source est disponible sur <a href="https://github.com/eloi-charly/WebhookInspector" target="_blank" rel="noopener noreferrer">GitHub</a>. Les contributions et signalements de bugs sont bienvenus.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+{% endblock %}

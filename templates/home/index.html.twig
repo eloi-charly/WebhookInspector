@@ -1,118 +1,249 @@
-{% extends 'base.html.twig' %}
+{% extends 'base_public.html.twig' %}
 
-{% block title %}Tableau de bord | Webhook Inspector{% endblock %}
+{% block title %}Webhook Inspector — Recevez, inspectez et rejouez vos webhooks{% endblock %}
+{% block meta_description %}Générez une URL temporaire, capturez chaque requête HTTP sans altérer le corps brut, puis vérifiez la signature HMAC. Sans compte à créer.{% endblock %}
 
 {% block body %}
-    <div class="dashboard">
-        <header class="dashboard-header">
-            <h1>Tableau de bord</h1>
-            <p>Vue d’ensemble de vos endpoints et des requêtes capturées</p>
-        </header>
+    <section class="home-hero" aria-labelledby="home-title">
+        <div class="site-container">
+            <span class="tag">Outil open source pour développeurs</span>
+            <h1 id="home-title">Recevez, inspectez et rejouez vos webhooks</h1>
+            <p class="home-hero__lede">Générez une URL temporaire, capturez chaque requête HTTP sans altérer le corps brut, puis vérifiez la signature HMAC. Sans compte à créer.</p>
 
-        <section class="stats-grid" aria-label="Statistiques">
-            <article class="metric-card">
-                <span>Endpoints actifs</span>
-                <strong>{{ activeEndpointCount }}</strong>
-            </article>
-            <article class="metric-card">
-                <span>Requêtes reçues</span>
-                <strong>{{ requestCount }}</strong>
-            </article>
-            <article class="metric-card">
-                <span>Reçues aujourd’hui</span>
-                <strong>{{ todayRequestCount }}</strong>
-            </article>
-            <article class="metric-card">
-                <span>Rejeux effectués</span>
-                <strong>{{ replayCount }}</strong>
-            </article>
-        </section>
+            {{ form_start(form, {'action': path('app_home'), 'attr': {'id': 'creer', 'class': 'quick-start'}}) }}
+                <div class="quick-start__field quick-start__field--name">
+                    {{ form_label(form.name, null, {'label_attr': {'class': 'quick-start__label'}}) }}
+                    {{ form_widget(form.name) }}
+                    <div class="quick-start__errors">{{ form_errors(form.name) }}</div>
+                </div>
+                <div class="quick-start__field quick-start__field--lifetime">
+                    {{ form_label(form.lifetime, null, {'label_attr': {'class': 'quick-start__label'}}) }}
+                    {{ form_widget(form.lifetime) }}
+                    <div class="quick-start__errors">{{ form_errors(form.lifetime) }}</div>
+                </div>
+                <button class="btn btn-primary quick-start__submit" type="submit">Générer l’URL</button>
+                <div class="quick-start__errors quick-start__errors--global">{{ form_errors(form) }}</div>
+            {{ form_end(form) }}
 
-        <section class="panel endpoints-panel" aria-labelledby="endpoints-title">
-            <div class="panel-heading">
-                <h2 id="endpoints-title">Mes endpoints</h2>
-                <span>{{ endpointCount }} endpoint{{ endpointCount > 1 ? 's' : '' }}</span>
-            </div>
-            <div class="table-scroll">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">Nom</th>
-                            <th scope="col">URL webhook</th>
-                            <th scope="col">Statut</th>
-                            <th scope="col">Req.</th>
-                            <th scope="col">Expire le</th>
-                            <th scope="col"><span class="visually-hidden">Action</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for endpoint in endpoints %}
-                            <tr>
-                                <th scope="row">{{ endpoint.name }}</th>
-                                <td><code>{{ path('app_webhook_receive', {'id': endpoint.id}) }}</code></td>
-                                <td><span class="status-badge status-{{ endpoint.effectiveStatus.value|lower }}">{{ endpoint.effectiveStatus.label }}</span></td>
-                                <td>
-                                    <a class="table-action" href="{{ path('app_captured_request_index', {'endpoint': endpoint.id}) }}">{{ endpoint.requestCount }}</a>
-                                </td>
-                                <td>{{ endpoint.expiresAt ? endpoint.expiresAt|date('d/m/Y H:i') : 'Jamais' }}</td>
-                                <td><a class="table-action" href="{{ path('app_endpoint_show', {'id': endpoint.id}) }}">Ouvrir</a></td>
-                            </tr>
-                        {% else %}
-                            <tr>
-                                <td colspan="6">Aucun endpoint pour le moment. <a href="{{ path('app_endpoint_new') }}">Créer un endpoint</a></td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </section>
+            <p class="home-hero__meta">6 modules · 3 durées de vie · HMAC SHA-256 et SHA-512</p>
 
-        <section class="panel create-panel" aria-labelledby="create-endpoint-title">
-            <h2 id="create-endpoint-title">Créer un endpoint</h2>
-            <div class="create-fields">
-                <p>Générez une URL temporaire pour recevoir et inspecter des webhooks.</p>
-                <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
-            </div>
-        </section>
+            {% if createdEndpoint %}
+                {% set webhookUrl = url('app_webhook_receive', {'id': createdEndpoint.id}) %}
+                <section class="card endpoint-ready" aria-labelledby="endpoint-ready-title">
+                    <div class="endpoint-ready__header">
+                        <div>
+                            <span class="tag">Endpoint créé</span>
+                            <h2 id="endpoint-ready-title">{{ createdEndpoint.name }}</h2>
+                            <p>Copiez cette URL et configurez-la dans votre service émetteur.</p>
+                        </div>
+                        <span class="tag endpoint-ready__status">{{ createdEndpoint.effectiveStatus.label }}</span>
+                    </div>
 
-        <section class="panel recent-panel" aria-labelledby="requests-title">
-            <div class="panel-heading">
-                <h2 id="requests-title">Dernières requêtes reçues</h2>
-                <a class="table-action" href="{{ path('app_captured_request_index') }}">Tout voir</a>
+                    <div class="endpoint-ready__copy">
+                        <code id="home-webhook-url">{{ webhookUrl }}</code>
+                        <button
+                            class="btn"
+                            type="button"
+                            data-copy-target="#home-webhook-url"
+                            data-copy-status-message="URL du webhook copiée."
+                            aria-label="Copier l’URL du webhook"
+                        >
+                            Copier
+                        </button>
+                        <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
+                    </div>
+
+                    <div class="endpoint-ready__footer">
+                        <span class="endpoint-ready__meta">
+                            Expire le {{ createdEndpoint.expiresAt ? createdEndpoint.expiresAt|date('d/m/Y à H:i') : 'jamais' }}
+                        </span>
+                        <div class="endpoint-ready__actions">
+                            <a class="btn btn-primary" href="{{ path('app_endpoint_show', {'id': createdEndpoint.id}) }}">Ouvrir l’endpoint</a>
+                            <a class="btn" href="{{ path('app_home') }}#creer">Créer un autre endpoint</a>
+                        </div>
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="home-section" id="fonctionnalites" aria-labelledby="features-title">
+        <div class="site-container">
+            <header class="section-heading">
+                <h2 id="features-title">Ce que fait Webhook Inspector</h2>
+                <p class="section-heading__lede">Six modules pour comprendre ce que vos intégrations envoient.</p>
+            </header>
+
+            <div class="features-layout">
+                <aside class="card feature-filter" aria-labelledby="feature-filter-title">
+                    <h3 id="feature-filter-title">Affiner par catégorie</h3>
+                    <fieldset class="feature-filter__group">
+                        <legend class="visually-hidden">Catégories de modules</legend>
+                        <label class="feature-filter__option">
+                            <input type="checkbox" value="Capture" data-feature-filter checked>
+                            <span>Capture</span>
+                        </label>
+                        <label class="feature-filter__option">
+                            <input type="checkbox" value="Inspection" data-feature-filter checked>
+                            <span>Inspection</span>
+                        </label>
+                        <label class="feature-filter__option">
+                            <input type="checkbox" value="Rejeu" data-feature-filter checked>
+                            <span>Rejeu</span>
+                        </label>
+                        <label class="feature-filter__option">
+                            <input type="checkbox" value="Historique" data-feature-filter checked>
+                            <span>Historique</span>
+                        </label>
+                        <label class="feature-filter__option">
+                            <input type="checkbox" value="HMAC" data-feature-filter checked>
+                            <span>HMAC</span>
+                        </label>
+                    </fieldset>
+                    <p class="feature-filter__empty" data-feature-empty hidden>Aucun module ne correspond à cette sélection.</p>
+                    <p class="visually-hidden" role="status" aria-live="polite" data-feature-status></p>
+                </aside>
+
+                <div class="feature-list">
+                    <article class="card feature-card" data-feature-category="Capture">
+                        <div class="feature-card__heading">
+                            <h3><a href="{{ path('app_endpoint_index') }}">Endpoints temporaires</a></h3>
+                            <span class="tag">Capture</span>
+                        </div>
+                        <p>Générez une URL unique, difficile à deviner, avec une durée de vie de 1 heure, 24 heures ou 7 jours. Désactivez ou supprimez-la à tout moment.</p>
+                        <span class="feature-card__meta">Module 2.1 · MVP</span>
+                    </article>
+
+                    <article class="card feature-card" data-feature-category="Capture">
+                        <div class="feature-card__heading">
+                            <h3><a href="{{ path('app_captured_request_index') }}">Capture HTTP</a></h3>
+                            <span class="tag">Capture</span>
+                        </div>
+                        <p>Recevez GET, POST, PUT, PATCH, DELETE et OPTIONS en JSON, XML, form data, texte ou binaire. Le corps brut est conservé sans transformation.</p>
+                        <span class="feature-card__meta">Module 2.2 · MVP</span>
+                    </article>
+
+                    <article class="card feature-card" data-feature-category="Inspection">
+                        <div class="feature-card__heading">
+                            <h3><a href="{{ path('app_captured_request_index') }}">Inspection des requêtes</a></h3>
+                            <span class="tag">Inspection</span>
+                        </div>
+                        <p>Consultez headers, paramètres et body, avec vue formatée ou brute pour le JSON et le XML. Les valeurs sensibles sont masquées par défaut.</p>
+                        <span class="feature-card__meta">Module 2.3 · MVP</span>
+                    </article>
+
+                    <article class="card feature-card" id="securite" data-feature-category="Rejeu">
+                        <div class="feature-card__heading">
+                            <h3><a href="{{ path('app_replay_index') }}">Rejeu sécurisé</a></h3>
+                            <span class="tag">Rejeu</span>
+                        </div>
+                        <p>Renvoyez une requête vers votre application après avoir modifié méthode, headers ou body. Les destinations locales et privées sont bloquées (SSRF).</p>
+                        <span class="feature-card__meta">Module 2.4 · MVP</span>
+                    </article>
+
+                    <article class="card feature-card" data-feature-category="Historique">
+                        <div class="feature-card__heading">
+                            <h3><a href="{{ path('app_captured_request_index') }}">Historique et expiration</a></h3>
+                            <span class="tag">Historique</span>
+                        </div>
+                        <p>Pagination, filtres et suppression manuelle. Les données expirées sont nettoyées automatiquement après la rétention de 24 h.</p>
+                        <span class="feature-card__meta">Module 2.5 · MVP</span>
+                    </article>
+
+                    <article class="card feature-card" data-feature-category="HMAC">
+                        <div class="feature-card__heading">
+                            <h3><a href="{{ path('app_hmac_index') }}">Validation HMAC</a></h3>
+                            <span class="tag">HMAC</span>
+                        </div>
+                        <p>Vérifiez les signatures SHA-256 et SHA-512 sur le corps brut, en HEX ou BASE64. Les secrets sont chiffrés et jamais réaffichés.</p>
+                        <span class="feature-card__meta">Module 2.6 · MVP</span>
+                    </article>
+                </div>
             </div>
-            <div class="table-scroll">
-                <table class="data-table request-table">
-                    <thead class="visually-hidden">
-                        <tr>
-                            <th scope="col">Méthode</th>
-                            <th scope="col">Endpoint</th>
-                            <th scope="col">Type de contenu</th>
-                            <th scope="col">Taille</th>
-                            <th scope="col">Statut HTTP</th>
-                            <th scope="col">Reçue</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for capturedRequest in recentRequests %}
-                            {% set responseStatusClass = capturedRequest.responseStatus >= 500 ? 'error' : (capturedRequest.responseStatus >= 400 ? 'disabled' : 'active') %}
-                            <tr>
-                                <td><span class="method-badge method-{{ capturedRequest.method|lower }}">{{ capturedRequest.method }}</span></td>
-                                <td>
-                                    <a class="table-action" href="{{ path('app_captured_request_show', {'id': capturedRequest.id}) }}">{{ capturedRequest.endpoint.name }}</a>
-                                </td>
-                                <td><code>{{ capturedRequest.contentType ?: '—' }}</code></td>
-                                <td>{{ capturedRequest.bodySize|format_bytes }}</td>
-                                <td><span class="status-badge status-{{ responseStatusClass }}">{{ capturedRequest.responseStatus }}</span></td>
-                                <td>{{ capturedRequest.receivedAt|time_ago }}</td>
-                            </tr>
-                        {% else %}
-                            <tr>
-                                <td colspan="6">Aucune requête capturée pour le moment.</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        </div>
+    </section>
+
+    <section class="home-section home-section--bordered" aria-labelledby="steps-title">
+        <div class="site-container">
+            <header class="section-heading">
+                <h2 id="steps-title">Comment ça marche</h2>
+            </header>
+
+            <ol class="steps-list">
+                <li class="card step-card">
+                    <span class="step-card__number">01</span>
+                    <h3>Créer</h3>
+                    <p>Générez une URL de réception et un secret de gestion distinct.</p>
+                </li>
+                <li class="card step-card">
+                    <span class="step-card__number">02</span>
+                    <h3>Capturer</h3>
+                    <p>Configurez votre service émetteur vers cette URL.</p>
+                </li>
+                <li class="card step-card">
+                    <span class="step-card__number">03</span>
+                    <h3>Inspecter</h3>
+                    <p>Analysez headers, paramètres et body brut.</p>
+                </li>
+                <li class="card step-card">
+                    <span class="step-card__number">04</span>
+                    <h3>Rejouer et vérifier</h3>
+                    <p>Rejouez vers votre app et validez la signature HMAC.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="home-section" id="guides" aria-labelledby="guides-title">
+        <div class="site-container">
+            <header class="section-heading section-heading--row">
+                <h2 id="guides-title">Guides pour développeurs</h2>
+                <a class="section-heading__link" href="https://github.com/eloi-charly/WebhookInspector#readme" target="_blank" rel="noopener noreferrer">Tous les guides →</a>
+            </header>
+
+            <div class="guides-list">
+                <a class="card guide-card" href="{{ path('app_replay_index') }}">
+                    <span class="tag">Sécurité</span>
+                    <h3>Comprendre les attaques SSRF sur le rejeu de requêtes</h3>
+                    <span class="guide-card__meta">6 min de lecture</span>
+                </a>
+                <a class="card guide-card" href="{{ path('app_hmac_index') }}">
+                    <span class="tag">HMAC</span>
+                    <h3>Vérifier une signature de webhook avec hash_equals()</h3>
+                    <span class="guide-card__meta">5 min de lecture</span>
+                </a>
+                <a class="card guide-card" href="{{ path('app_endpoint_new') }}">
+                    <span class="tag">Intégration</span>
+                    <h3>Déboguer un webhook Shopify ou Stripe pas à pas</h3>
+                    <span class="guide-card__meta">5 min de lecture</span>
+                </a>
             </div>
-        </section>
-    </div>
+        </div>
+    </section>
+
+    <section class="home-section home-section--about" id="a-propos" aria-labelledby="about-title">
+        <div class="site-container">
+            <div class="card about-card">
+                <div>
+                    <h2 id="about-title">À propos du projet</h2>
+                    <p>Un projet backend Symfony qui met l’accent sur la sécurité (SSRF, secrets chiffrés), l’architecture modulaire et les tests automatisés.</p>
+                    <div class="about-card__actions">
+                        <a class="btn btn-primary" href="https://github.com/eloi-charly/WebhookInspector" target="_blank" rel="noopener noreferrer">Voir sur GitHub</a>
+                        <a class="btn" href="https://github.com/eloi-charly/WebhookInspector#readme" target="_blank" rel="noopener noreferrer">Lire la documentation</a>
+                    </div>
+                </div>
+                <ul class="chip-list" aria-label="Stack technique">
+                    <li class="chip">PHP 8.4+</li>
+                    <li class="chip">Symfony 8.1</li>
+                    <li class="chip">Doctrine ORM</li>
+                    <li class="chip">MySQL 8 / PostgreSQL</li>
+                    <li class="chip">Twig</li>
+                    <li class="chip">Webpack Encore</li>
+                    <li class="chip">PHPUnit</li>
+                    <li class="chip">Docker</li>
+                    <li class="chip">PHPStan</li>
+                </ul>
+            </div>
+        </div>
+    </section>
 {% endblock %}

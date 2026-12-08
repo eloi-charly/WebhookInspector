@@ -27,11 +27,11 @@
         {% set current_route = app.request.attributes.get('_route') ?? '' %}
         <div class="app-shell">
             <aside class="app-sidebar">
-                <a class="app-brand" href="{{ path('app_home') }}">Webhook Inspector</a>
+                <a class="app-brand" href="{{ path('app_dashboard') }}">Webhook Inspector</a>
                 <nav class="app-nav" aria-label="Navigation principale">
                     <ul class="app-nav-list">
                         <li>
-                            <a class="app-nav-link" href="{{ path('app_home') }}"{% if current_route == 'app_home' %} aria-current="page"{% endif %}>Tableau de bord</a>
+                            <a class="app-nav-link" href="{{ path('app_dashboard') }}"{% if current_route == 'app_dashboard' %} aria-current="page"{% endif %}>Tableau de bord</a>
                         </li>
                         <li>
                             <a class="app-nav-link" href="{{ path('app_endpoint_index') }}"{% if current_route starts with 'app_endpoint_' %} aria-current="page"{% endif %}>Endpoints</a>

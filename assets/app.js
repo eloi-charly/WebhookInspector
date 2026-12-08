@@ -7,6 +7,7 @@
 
 // any CSS you import will output into a single css file (app.css in this case)
 import './styles/app.css';
+import './styles/home.css';
 
 document.addEventListener('click', async (event) => {
     if (!(event.target instanceof Element)) {
@@ -321,6 +322,49 @@ document.addEventListener('click', (event) => {
 
     toggle.focus();
 });
+
+const featureFilters = document.querySelectorAll('[data-feature-filter]');
+const featureCards = document.querySelectorAll('[data-feature-category]');
+
+if (featureFilters.length > 0 && featureCards.length > 0) {
+    const featureEmptyState = document.querySelector('[data-feature-empty]');
+    const featureStatus = document.querySelector('[data-feature-status]');
+
+    const updateFeatureCards = () => {
+        const selectedCategories = new Set();
+
+        for (const filter of featureFilters) {
+            if (filter.checked) {
+                selectedCategories.add(filter.value);
+            }
+        }
+
+        let visibleCount = 0;
+
+        for (const card of featureCards) {
+            const isVisible = selectedCategories.has(card.dataset.featureCategory ?? '');
+            card.hidden = !isVisible;
+
+            if (isVisible) {
+                visibleCount += 1;
+            }
+        }
+
+        if (featureEmptyState) {
+            featureEmptyState.hidden = 0 !== visibleCount;
+        }
+
+        if (featureStatus) {
+            featureStatus.textContent = `${visibleCount} module${visibleCount > 1 ? 's' : ''} affiché${visibleCount > 1 ? 's' : ''}`;
+        }
+    };
+
+    for (const filter of featureFilters) {
+        filter.addEventListener('change', updateFeatureCards);
+    }
+
+    updateFeatureCards();
+}
 
 const hmacValidationForm = document.querySelector('[data-hmac-validation-form]');
 

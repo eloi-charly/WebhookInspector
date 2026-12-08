@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Webhook Inspector{% endblock %}</title>
+        <meta name="description" content="{% block meta_description %}Recevez, inspectez et rejouez vos webhooks sans compte à créer.{% endblock %}">
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%230f766e%22/><path d=%22M14 20l8 24 10-18 10 18 8-24%22 fill=%22none%22 stroke=%22white%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=JetBrains+Mono:wght@100..800&amp;display=swap" rel="stylesheet">
+        {% block stylesheets %}
+            {{ encore_entry_link_tags('app') }}
+        {% endblock %}
+
+        {% block javascripts %}
+            {{ encore_entry_script_tags('app') }}
+        {% endblock %}
+    </head>
+    <body class="site-body">
+        <a class="site-skip-link" href="#contenu">Aller au contenu</a>
+
+        <header class="site-header">
+            <div class="site-header__inner">
+                <a class="site-logo" href="{{ path('app_home') }}">Webhook Inspector</a>
+
+                <nav class="site-nav" aria-label="Principal">
+                    <a href="{{ path('app_home') }}#fonctionnalites">Fonctionnalités</a>
+                    <a href="{{ path('app_home') }}#a-propos">Développeurs</a>
+                    <a href="{{ path('app_home') }}#securite">Sécurité</a>
+                    <a href="{{ path('app_home') }}#guides">Guides</a>
+                </nav>
+
+                <div class="site-header__actions">
+                    <a class="site-header__access" href="{{ path('app_endpoint_index') }}">Accéder à mon endpoint</a>
+                    <a class="btn btn-primary" href="{{ path('app_home') }}#creer">Créer un endpoint</a>
+                </div>
+            </div>
+        </header>
+
+        <main id="contenu">
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="site-footer">
+            <div class="site-container">
+                <div class="site-footer__grid">
+                    <div>
+                        <h2>Webhook Inspector</h2>
+                        <p class="site-footer__about">Réception, inspection et rejeu de requêtes HTTP webhook avec validation de signatures HMAC.</p>
+                    </div>
+                    <div>
+                        <h2>Pour vous</h2>
+                        <a href="{{ path('app_home') }}#creer">Créer un endpoint</a>
+                        <a href="{{ path('app_endpoint_index') }}">Accéder à mon endpoint</a>
+                    </div>
+                    <div>
+                        <h2>Liens rapides</h2>
+                        <a href="{{ path('app_home') }}#fonctionnalites">Fonctionnalités</a>
+                        <a href="{{ path('app_home') }}#guides">Guides</a>
+                        <a href="https://github.com/eloi-charly/WebhookInspector/issues" target="_blank" rel="noopener noreferrer">Contact</a>
+                    </div>
+                    <div>
+                        <h2>Légal</h2>
+                        <a href="{{ path('app_legal') }}#confidentialite">Politique de confidentialité</a>
+                        <a href="{{ path('app_legal') }}#conditions">Conditions d’utilisation</a>
+                    </div>
+                </div>
+
+                <p class="site-footer__copyright">© {{ 'now'|date('Y') }} Webhook Inspector · Conçu et développé par Randriamihaingo Herinandrianina Eloi Charly</p>
+            </div>
+        </footer>
+    </body>
+</html>
