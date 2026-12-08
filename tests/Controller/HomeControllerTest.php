@@ -35,6 +35,8 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorTextContains('main h1', 'Tableau de bord');
         self::assertSelectorTextContains('section[aria-labelledby="endpoints-title"]', 'Mes endpoints');
         self::assertSelectorTextContains('section[aria-labelledby="requests-title"]', 'Dernières requêtes reçues');
+        self::assertSelectorExists('html[lang="fr"]');
+        self::assertSelectorExists('meta[name="viewport"][content="width=device-width, initial-scale=1"]');
     }
 
     public function testDashboardShowsRealCapturedRequests(): void

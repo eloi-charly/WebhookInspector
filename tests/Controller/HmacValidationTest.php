@@ -41,6 +41,18 @@ final class HmacValidationTest extends WebTestCase
         self::assertSelectorTextContains('.hmac-validate-form-card', 'Aucune requête capturée');
     }
 
+    public function testTheValidationButtonIsDisabledWhenNoConfigurationExists(): void
+    {
+        $endpoint = $this->createEndpoint('Shopify');
+        $this->createCapturedRequest($endpoint, $this->headers(null));
+
+        $this->client->request('GET', '/hmac/validate');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('button[type="submit"][disabled]');
+        self::assertSelectorTextContains('.app-note--warning', 'Aucune configuration HMAC');
+    }
+
     public function testAValidSignatureIsReportedAsValid(): void
     {
         $endpoint = $this->createEndpoint('Shopify');

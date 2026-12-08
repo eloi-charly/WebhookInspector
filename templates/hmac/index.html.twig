@@ -11,9 +11,9 @@
                 <h1>Configurations HMAC</h1>
                 <p>
                     {% if filterEndpoint %}
-                        Endpoint : {{ filterEndpoint.name }} · {{ configurationCount }} configuration{{ configurationCount > 1 ? 's' : '' }}
+                        Endpoint : {{ filterEndpoint.name }} · {{ configurationCount }} configuration{{ configurationCount != 1 ? 's' : '' }}
                     {% else %}
-                        {{ configurationCount }} configuration{{ configurationCount > 1 ? 's' : '' }} sur {{ endpoints|length }} endpoint{{ endpoints|length > 1 ? 's' : '' }}
+                        {{ configurationCount }} configuration{{ configurationCount != 1 ? 's' : '' }} sur {{ endpoints|length }} endpoint{{ endpoints|length != 1 ? 's' : '' }}
                     {% endif %}
                 </p>
             </div>
@@ -72,16 +72,16 @@
                             {% for configuration in configurations %}
                                 <tr>
                                     {% if not filterEndpoint %}
-                                        <td>
+                                        <td data-label="Endpoint">
                                             <a href="{{ path('app_hmac_index', {'endpoint': configuration.endpoint.id}) }}">{{ configuration.endpoint.name }}</a>
                                         </td>
                                     {% endif %}
-                                    <td><strong>{{ configuration.name }}</strong></td>
-                                    <td><span class="app-badge hmac-badge">{{ configuration.algorithm.label }}</span></td>
-                                    <td><code>{{ configuration.signatureHeader }}</code></td>
-                                    <td><code>{{ configuration.prefix ?: '—' }}</code></td>
-                                    <td><span class="app-badge hmac-badge">{{ configuration.encoding.label }}</span></td>
-                                    <td>
+                                    <td data-label="Nom"><strong>{{ configuration.name }}</strong></td>
+                                    <td data-label="Algorithme"><span class="app-badge hmac-badge">{{ configuration.algorithm.label }}</span></td>
+                                    <td data-label="En-tête"><code>{{ configuration.signatureHeader }}</code></td>
+                                    <td data-label="Préfixe"><code>{{ configuration.prefix ?: '—' }}</code></td>
+                                    <td data-label="Encodage"><span class="app-badge hmac-badge">{{ configuration.encoding.label }}</span></td>
+                                    <td data-label="Secret">
                                         {% if configuration.hasSecret %}
                                             <span class="status-badge status-active">Secret enregistré</span>
                                         {% else %}
@@ -105,30 +105,34 @@
                     </table>
                 </div>
             {% elseif endpoints|length == 0 %}
-                <p class="empty-state">Aucun endpoint n’existe encore. Créez un endpoint avant de configurer une signature HMAC.</p>
-                <div class="hmac-actions">
-                    <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+                <div class="hmac-empty-state">
+                    <p class="empty-state">Aucun endpoint n’existe encore. Créez un endpoint avant de configurer une signature HMAC.</p>
+                    <div class="hmac-actions">
+                        <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+                    </div>
                 </div>
             {% else %}
-                <p class="empty-state">
-                    {% if filterEndpoint %}
-                        Aucune configuration HMAC pour cet endpoint.
-                    {% else %}
-                        Aucune configuration HMAC pour le moment.
-                    {% endif %}
-                </p>
-                <div class="hmac-actions">
-                    <a class="btn btn-primary" href="{{ path('app_hmac_new', filterEndpoint ? {'endpoint': filterEndpoint.id} : {}) }}">Créer une configuration</a>
+                <div class="hmac-empty-state">
+                    <p class="empty-state">
+                        {% if filterEndpoint %}
+                            Aucune configuration HMAC pour cet endpoint.
+                        {% else %}
+                            Aucune configuration HMAC pour le moment.
+                        {% endif %}
+                    </p>
+                    <div class="hmac-actions">
+                        <a class="btn btn-primary" href="{{ path('app_hmac_new', filterEndpoint ? {'endpoint': filterEndpoint.id} : {}) }}">Créer une configuration</a>
+                    </div>
                 </div>
             {% endif %}
         </section>
     </div>
 
-    <dialog class="confirm-dialog" id="delete-hmac-dialog" aria-labelledby="delete-hmac-title">
+    <dialog class="confirm-dialog" id="delete-hmac-dialog" aria-labelledby="delete-hmac-title" aria-describedby="delete-hmac-description">
         <form class="confirm-dialog-card" method="post" data-hmac-delete-form>
             <input type="hidden" name="_token" data-hmac-delete-token value="">
             <h2 id="delete-hmac-title">Supprimer cette configuration HMAC ?</h2>
-            <p>
+            <p id="delete-hmac-description">
                 La configuration <span class="mono" data-hmac-delete-label></span> et son secret chiffré seront supprimés définitivement.
                 Les prochaines validations de signature avec cette configuration ne seront plus possibles.
             </p>

@@ -61,6 +61,18 @@ final class HmacConfigurationTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testIndexWithoutConfigurationShowsTheEmptyStateAction(): void
+    {
+        $this->createEndpoint('Shopify');
+
+        $crawler = $this->client->request('GET', '/hmac');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.hmac-empty-state', 'Aucune configuration HMAC pour le moment.');
+        self::assertCount(1, $crawler->filter('.hmac-empty-state .hmac-actions a.btn-primary'));
+        self::assertSelectorTextContains('.hmac-empty-state .hmac-actions', 'Créer une configuration');
+    }
+
     public function testEditingAnUnknownConfigurationReturnsNotFound(): void
     {
         $this->client->request('GET', '/hmac/'.str_repeat('0', 36).'/edit');

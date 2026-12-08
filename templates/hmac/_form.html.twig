@@ -27,7 +27,7 @@
                 <span class="help-text">Chiffré au repos et jamais affiché.</span>
             </p>
             <button
-                class="btn btn-small"
+                class="btn btn-small hmac-secret-toggle"
                 type="button"
                 data-hmac-secret-toggle
                 data-hmac-secret-target="#hmac-secret-field"
@@ -47,10 +47,6 @@
         </div>
     {% else %}
         {{ form_row(form.secret) }}
-
-        <div class="app-note">
-            Le secret est chiffré au repos. Il ne sera plus jamais affiché après l’enregistrement.
-        </div>
     {% endif %}
 
     <div class="request-form-actions">
