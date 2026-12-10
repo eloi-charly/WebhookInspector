@@ -34,6 +34,32 @@ final class HmacSecretCipherTest extends TestCase
         (new HmacSecretCipher('second-secret'))->decrypt($encrypted);
     }
 
+    public function testCanDecryptReportsOnlyDecryptableSecrets(): void
+    {
+        $cipher = new HmacSecretCipher('a-test-application-secret');
+        $otherCipher = new HmacSecretCipher('another-application-secret');
+
+        self::assertTrue($cipher->isConfigured());
+        self::assertTrue($cipher->canDecrypt($cipher->encrypt('super-secret-value')));
+        self::assertFalse($otherCipher->canDecrypt($cipher->encrypt('super-secret-value')));
+        self::assertFalse($cipher->canDecrypt('not-a-valid-secret'));
+    }
+
+    public function testAnUnconfiguredCipherRefusesToEncryptOrDecrypt(): void
+    {
+        $cipher = new HmacSecretCipher('');
+
+        self::assertFalse($cipher->isConfigured());
+        self::assertFalse($cipher->canDecrypt('whatever'));
+
+        try {
+            $cipher->encrypt('super-secret-value');
+            self::fail('Expected a LogicException when APP_SECRET is not configured.');
+        } catch (\LogicException) {
+            $this->addToAssertionCount(1);
+        }
+    }
+
     public function testTamperedCiphertextIsRejected(): void
     {
         $cipher = new HmacSecretCipher('a-test-application-secret');

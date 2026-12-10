@@ -1,0 +1,149 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paramètres | Webhook Inspector{% endblock %}
+
+{% block body %}
+    <div class="settings-page">
+        <header class="dashboard-header">
+            <h1>Paramètres</h1>
+            <p>Résumé des secrets webhook — les secrets se saisissent et se modifient depuis la page HMAC.</p>
+        </header>
+
+        <section class="stats-grid" aria-label="État des secrets webhook">
+            <article class="metric-card">
+                <span>Configurations HMAC</span>
+                <strong>{{ configurationCount }}</strong>
+            </article>
+            <article class="metric-card">
+                <span>Secrets enregistrés</span>
+                <strong>{{ configuredSecretCount }}</strong>
+            </article>
+            <article class="metric-card">
+                <span>Secrets manquants</span>
+                <strong>{{ missingSecretCount }}</strong>
+            </article>
+            <article class="metric-card">
+                <span>Secrets illisibles</span>
+                <strong>{{ undecryptableSecretCount }}</strong>
+            </article>
+        </section>
+
+        <section class="panel settings-section" aria-labelledby="settings-encryption-title">
+            <div class="panel-heading">
+                <h2 id="settings-encryption-title">Chiffrement des secrets</h2>
+            </div>
+            <div class="settings-panel-body">
+                <p class="settings-status-line">
+                    Clé maître <code>APP_SECRET</code> :
+                    {% if masterSecretConfigured %}
+                        <span class="status-badge status-active">Configurée</span>
+                    {% else %}
+                        <span class="status-badge status-disabled">Manquante</span>
+                    {% endif %}
+                </p>
+                <p>
+                    Les secrets webhook ne sont <strong>jamais</strong> écrits dans <code>.env</code> : ils sont
+                    saisis sur la page <a href="{{ path('app_hmac_index') }}">HMAC</a>, chiffrés en base à l'aide
+                    de <code>APP_SECRET</code>, et ne sont plus jamais affichés ensuite. Cette page n'affiche ni ne
+                    modifie aucun secret.
+                </p>
+                {% if masterSecretConfigured %}
+                    <p>
+                        <strong>Ne changez plus <code>APP_SECRET</code></strong> : les secrets déjà enregistrés
+                        deviendraient illisibles et devraient être re-saisis depuis la page HMAC.
+                    </p>
+                {% else %}
+                    <p>
+                        Définissez <code>APP_SECRET</code> dans <code>.env.local</code> (local) ou dans les
+                        variables d'environnement de votre plateforme d'hébergement (Docker, Render, Heroku…),
+                        par exemple via <code>bin/console secrets:set APP_SECRET</code>. Tant qu'il est absent,
+                        aucun secret ne peut être chiffré ni déchiffré.
+                    </p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel settings-section" aria-labelledby="settings-secrets-title">
+            <div class="panel-heading">
+                <h2 id="settings-secrets-title">Secrets webhook par endpoint</h2>
+                <span>{{ configurationCount }} configuration{{ configurationCount != 1 ? 's' : '' }}</span>
+            </div>
+
+            {% if secretRows|length > 0 %}
+                <div class="table-scroll">
+                    <table class="data-table hmac-table settings-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Endpoint</th>
+                                <th scope="col">Configuration</th>
+                                <th scope="col">Secret</th>
+                                <th scope="col">Dernière modification</th>
+                                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in secretRows %}
+                                <tr>
+                                    <td data-label="Endpoint">
+                                        <a href="{{ path('app_hmac_index', {'endpoint': row.configuration.endpoint.id}) }}">{{ row.configuration.endpoint.name }}</a>
+                                    </td>
+                                    <td data-label="Configuration"><strong>{{ row.configuration.name }}</strong></td>
+                                    <td data-label="Secret">
+                                        <span class="status-badge {{ row.secretStatus.value == 'configured' ? 'status-active' : 'status-disabled' }}">{{ row.secretStatus.label }}</span>
+                                    </td>
+                                    <td data-label="Dernière modification">{{ row.configuration.updatedAt|date('d/m/Y H:i') }}</td>
+                                    <td class="table-actions">
+                                        <a href="{{ path('app_hmac_edit', {'id': row.configuration.id}) }}">Modifier</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% elseif endpointCount == 0 %}
+                <div class="settings-empty-state">
+                    <p class="empty-state">Aucun endpoint n’existe encore. Créez un endpoint avant de configurer un secret webhook.</p>
+                    <div class="settings-actions">
+                        <a class="btn btn-primary" href="{{ path('app_endpoint_new') }}">Créer un endpoint</a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="settings-empty-state">
+                    <p class="empty-state">Aucune configuration HMAC pour le moment. Le secret de votre plateforme (Stripe, GitHub, Shopify ou autre service émetteur) se saisit sur la page HMAC.</p>
+                    <div class="settings-actions">
+                        <a class="btn btn-primary" href="{{ path('app_hmac_new') }}">Nouvelle configuration HMAC</a>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="panel settings-section" aria-labelledby="settings-help-title">
+            <div class="panel-heading">
+                <h2 id="settings-help-title">Configurer un secret webhook</h2>
+            </div>
+            <div class="settings-panel-body">
+                <ol class="settings-steps">
+                    <li>
+                        Sur la plateforme qui envoie les webhooks, copiez le <em>signing secret</em> de votre
+                        endpoint (section « Webhooks » ou « Développeurs » selon le service).
+                    </li>
+                    <li>
+                        Ici, ouvrez <a href="{{ path('app_hmac_new') }}">Nouvelle configuration HMAC</a> :
+                        choisissez l'endpoint, donnez un nom libre (par exemple « Stripe paiements »), renseignez
+                        l'algorithme, l'en-tête de signature et le préfixe selon la plateforme émettrice, puis
+                        collez le secret. Il sera chiffré en base, jamais dans <code>.env</code>.
+                    </li>
+                    <li>
+                        Sur la plateforme qui héberge Webhook Inspector, définissez uniquement
+                        <code>APP_SECRET</code> comme variable d'environnement — c'est la clé qui chiffre tous les
+                        secrets webhook en base.
+                    </li>
+                </ol>
+                <p class="help-text">
+                    Un secret « illisible » signifie que <code>APP_SECRET</code> a changé ou est absent :
+                    re-saisissez le secret depuis la page HMAC avec la clé actuelle.
+                </p>
+            </div>
+        </section>
+    </div>
+{% endblock %}
