@@ -311,6 +311,26 @@ final class CapturedRequestTest extends WebTestCase
         self::assertSame(0, static::getContainer()->get(ReplayRepository::class)->count([]));
     }
 
+    public function testReplayWithEmptyDestinationUrlShowsValidationErrorInsteadOf500(): void
+    {
+        $endpoint = $this->createEndpoint();
+        $capturedRequest = $this->createCapturedRequest($endpoint, 'POST', '2026-12-07 10:00', '{"event":"test"}');
+
+        $crawler = $this->client->request('GET', '/replays/new?request='.$capturedRequest->getId());
+        $form = $crawler->selectButton('Envoyer le rejeu')->form([
+            'replay[method]' => 'POST',
+            'replay[destinationUrl]' => '',
+            'replay[headers]' => 'Content-Type: application/json',
+            'replay[body]' => '{"event":"updated"}',
+        ]);
+
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.request-form', 'Indiquez l’URL de destination.');
+        self::assertSame(0, static::getContainer()->get(ReplayRepository::class)->count([]));
+    }
+
     public function testShowPageDisplaysInspectionTabs(): void
     {
         $endpoint = $this->createEndpoint();

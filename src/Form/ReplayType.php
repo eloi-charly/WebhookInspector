@@ -47,11 +47,17 @@ final class ReplayType extends AbstractType
             ->add('method', ChoiceType::class, [
                 'label' => 'Méthode',
                 'choices' => array_combine(self::METHODS, self::METHODS),
+                // '' plutôt que null : ReplayData::$method est un string typé,
+                // sinon une soumission vide lève InvalidTypeException (500).
+                'empty_data' => '',
                 'attr' => ['class' => 'app-input'],
                 'row_attr' => ['class' => 'app-field'],
             ])
             ->add('destinationUrl', TextType::class, [
                 'label' => 'URL de destination',
+                // Idem : '' plutôt que null pour ReplayData::$destinationUrl,
+                // afin qu'une URL vide affiche l'erreur NotBlank au lieu d'un 500.
+                'empty_data' => '',
                 'help' => 'URL externe qui recevra le rejeu modifié. Les adresses locales, privées et réservées sont bloquées.',
                 'attr' => [
                     'class' => 'app-input app-input--mono',
