@@ -9,10 +9,18 @@ services:
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8080}:80"
+    # APP_SECRET est injecté depuis .env.docker via env_file, même quand
+    # Compose est lancé sans --env-file (Docker Desktop, `docker compose up`
+    # classique...). Ne pas ré-ajouter APP_SECRET dans `environment:` :
+    # il écraserait cette valeur par le placeholder
+    # ${APP_SECRET:-change-me-in-production} dans ce cas, et l'entrypoint
+    # refuserait de démarrer. --env-file .env.docker reste recommandé pour
+    # personnaliser APP_PORT / POSTGRES_* (variables d'interpolation).
+    env_file:
+      - .env.docker
     environment:
       APP_ENV: prod
       APP_DEBUG: "0"
-      APP_SECRET: "${APP_SECRET:-change-me-in-production}"
       DEFAULT_URI: "${APP_DEFAULT_URI:-http://localhost:8080}"
       DATABASE_URL: "postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-change-me}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8"
     depends_on:
