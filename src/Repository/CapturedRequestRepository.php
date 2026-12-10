@@ -100,6 +100,7 @@ class CapturedRequestRepository extends ServiceEntityRepository
         $countQueryBuilder = clone $queryBuilder;
         $total = (int) $countQueryBuilder
             ->select('COUNT(captured_request.id)')
+            ->resetDQLPart('orderBy')
             ->getQuery()
             ->getSingleScalarResult();
 

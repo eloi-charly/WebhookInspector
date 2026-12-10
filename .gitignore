@@ -11,6 +11,9 @@
 docs/
 artefact/
 
+# Docker secrets (copie locale de .env.docker.example)
+/.env.docker
+
 ###> phpunit/phpunit ###
 /phpunit.xml
 /.phpunit.cache/

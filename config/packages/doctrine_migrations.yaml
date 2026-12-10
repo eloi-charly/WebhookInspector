@@ -4,3 +4,11 @@ doctrine_migrations:
         # as migrations classes should NOT be autoloaded
         'DoctrineMigrations': '%kernel.project_dir%/migrations'
     enable_profiler: false
+
+# The development migrations were generated against SQLite and contain SQLite-only
+# SQL (AUTOINCREMENT, CREATE TEMPORARY TABLE, CLOB, ...). Production runs on
+# PostgreSQL, so it uses a dedicated, PostgreSQL-compatible migration set.
+when@prod:
+    doctrine_migrations:
+        migrations_paths:
+            'DoctrineMigrations': '%kernel.project_dir%/migrations_postgres'

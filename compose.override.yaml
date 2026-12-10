@@ -1,7 +1,7 @@
-
 services:
 ###> doctrine/doctrine-bundle ###
   database:
     ports:
-      - "5432"
+      # Only expose PostgreSQL on the local machine for development tools.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
 ###< doctrine/doctrine-bundle ###
