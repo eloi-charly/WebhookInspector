@@ -2048,3 +2048,57 @@ button.table-action {
         align-items: start;
     }
 }
+
+/* Settings */
+.settings-page {
+    width: 100%;
+    max-width: 1220px;
+}
+
+.settings-section {
+    margin-top: 16px;
+}
+
+.settings-panel-body {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    color: #3f434b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.settings-panel-body p {
+    margin: 0;
+}
+
+.settings-status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-steps {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+}
+
+.settings-empty-state {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+}
+
+.settings-empty-state .empty-state {
+    padding: 0;
+}
+
+.settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}

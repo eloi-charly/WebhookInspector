@@ -61,12 +61,13 @@ final class DashboardControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/dashboard');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(5, $crawler->filter('aside.app-sidebar nav[aria-label="Navigation principale"] ul.app-nav-list > li'));
+        self::assertCount(6, $crawler->filter('aside.app-sidebar nav[aria-label="Navigation principale"] ul.app-nav-list > li'));
         self::assertCount(0, $crawler->filter('.app-nav-list .app-nav-link--disabled[aria-disabled="true"]'));
         self::assertCount(0, $crawler->filter('.app-nav-list a[href="#"]'));
         self::assertCount(1, $crawler->filter('.app-nav-list a[href="/requests"]'));
         self::assertCount(1, $crawler->filter('.app-nav-list a[href="/replays"]'));
         self::assertCount(1, $crawler->filter('.app-nav-list a[href="/hmac"]'));
+        self::assertCount(1, $crawler->filter('.app-nav-list a[href="/settings"]'));
     }
 
     public function testSidebarHighlightsCurrentPage(): void
