@@ -2,10 +2,9 @@
 
 namespace App\Controller;
 
-use App\Enum\WebhookSecretStatusEnum;
 use App\Repository\EndpointRepository;
 use App\Repository\HmacConfigurationRepository;
-use App\Service\Hmac\HmacSecretCipher;
+use App\Service\Hmac\HmacSecretStatusPresenter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -17,39 +16,18 @@ final class SettingsController extends AbstractController
     public function index(
         HmacConfigurationRepository $hmacConfigurationRepository,
         EndpointRepository $endpointRepository,
-        HmacSecretCipher $secretCipher,
+        HmacSecretStatusPresenter $secretStatusPresenter,
     ): Response {
-        $secretRows = [];
-        $configuredCount = 0;
-        $missingCount = 0;
-        $undecryptableCount = 0;
-
-        foreach ($hmacConfigurationRepository->findForIndex() as $configuration) {
-            if (!$configuration->hasSecret()) {
-                $status = WebhookSecretStatusEnum::MISSING;
-                ++$missingCount;
-            } elseif ($secretCipher->canDecrypt((string) $configuration->getEncryptedSecret())) {
-                $status = WebhookSecretStatusEnum::CONFIGURED;
-                ++$configuredCount;
-            } else {
-                $status = WebhookSecretStatusEnum::UNDECRYPTABLE;
-                ++$undecryptableCount;
-            }
-
-            $secretRows[] = [
-                'configuration' => $configuration,
-                'secretStatus' => $status,
-            ];
-        }
+        $summary = $secretStatusPresenter->present($hmacConfigurationRepository->findForIndex());
 
         return $this->render('settings/index.html.twig', [
-            'secretRows' => $secretRows,
-            'configurationCount' => \count($secretRows),
-            'configuredSecretCount' => $configuredCount,
-            'missingSecretCount' => $missingCount,
-            'undecryptableSecretCount' => $undecryptableCount,
+            'secretRows' => $summary->rows,
+            'configurationCount' => \count($summary->rows),
+            'configuredSecretCount' => $summary->configuredCount,
+            'missingSecretCount' => $summary->missingCount,
+            'undecryptableSecretCount' => $summary->undecryptableCount,
             'endpointCount' => $endpointRepository->count([]),
-            'masterSecretConfigured' => $secretCipher->isConfigured(),
+            'masterSecretConfigured' => $summary->masterSecretConfigured,
         ]);
     }
 }

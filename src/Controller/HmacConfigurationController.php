@@ -7,8 +7,7 @@ use App\Entity\HmacConfiguration;
 use App\Form\HmacConfigurationType;
 use App\Repository\EndpointRepository;
 use App\Repository\HmacConfigurationRepository;
-use App\Service\Hmac\HmacSecretCipher;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Hmac\HmacConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,9 +35,8 @@ final class HmacConfigurationController extends AbstractController
     #[Route('/new', name: 'app_hmac_new', methods: ['GET', 'POST'])]
     public function new(
         Request $request,
-        EntityManagerInterface $entityManager,
         EndpointRepository $endpointRepository,
-        HmacSecretCipher $secretCipher,
+        HmacConfigurationManager $hmacConfigurationManager,
     ): Response {
         $configuration = new HmacConfiguration();
         $endpoint = $this->resolveEndpointFilter($request, $endpointRepository);
@@ -54,16 +52,11 @@ final class HmacConfigurationController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $secret = (string) $form->get('secret')->getData();
-            $now = new \DateTimeImmutable();
-
-            $configuration
-                ->setEncryptedSecret($secretCipher->encrypt($secret))
-                ->setCreatedAt($now)
-                ->setUpdatedAt($now);
-
-            $entityManager->persist($configuration);
-            $entityManager->flush();
+            $hmacConfigurationManager->create(
+                $configuration,
+                (string) $form->get('secret')->getData(),
+                new \DateTimeImmutable(),
+            );
 
             $this->addFlash(
                 'success',
@@ -88,8 +81,7 @@ final class HmacConfigurationController extends AbstractController
     public function edit(
         Request $request,
         HmacConfiguration $hmacConfiguration,
-        EntityManagerInterface $entityManager,
-        HmacSecretCipher $secretCipher,
+        HmacConfigurationManager $hmacConfigurationManager,
     ): Response {
         $form = $this->createForm(HmacConfigurationType::class, $hmacConfiguration, [
             'include_endpoint' => false,
@@ -98,14 +90,11 @@ final class HmacConfigurationController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $secret = (string) $form->get('secret')->getData();
-
-            if ('' !== trim($secret)) {
-                $hmacConfiguration->setEncryptedSecret($secretCipher->encrypt($secret));
-            }
-
-            $hmacConfiguration->setUpdatedAt(new \DateTimeImmutable());
-            $entityManager->flush();
+            $hmacConfigurationManager->update(
+                $hmacConfiguration,
+                (string) $form->get('secret')->getData(),
+                new \DateTimeImmutable(),
+            );
 
             $this->addFlash(
                 'success',
@@ -129,7 +118,7 @@ final class HmacConfigurationController extends AbstractController
     public function delete(
         Request $request,
         HmacConfiguration $hmacConfiguration,
-        EntityManagerInterface $entityManager,
+        HmacConfigurationRepository $hmacConfigurationRepository,
     ): Response {
         if (!$this->isCsrfTokenValid('delete_hmac'.$hmacConfiguration->getId(), $request->getPayload()->getString('_token'))) {
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
@@ -138,8 +127,7 @@ final class HmacConfigurationController extends AbstractController
         $endpoint = $hmacConfiguration->getEndpoint();
         $name = $hmacConfiguration->getName();
 
-        $entityManager->remove($hmacConfiguration);
-        $entityManager->flush();
+        $hmacConfigurationRepository->remove($hmacConfiguration, true);
 
         $this->addFlash('success', sprintf('La configuration HMAC « %s » a été supprimée.', $name));
 
