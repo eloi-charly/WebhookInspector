@@ -29,6 +29,15 @@ class CapturedRequestRepository extends ServiceEntityRepository
         }
     }
 
+    public function remove(CapturedRequest $capturedRequest, bool $flush = false): void
+    {
+        $this->getEntityManager()->remove($capturedRequest);
+
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
+
     /**
      * @return CapturedRequest[]
      */

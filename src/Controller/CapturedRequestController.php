@@ -2,20 +2,19 @@
 
 namespace App\Controller;
 
-use App\Dto\HmacValidationCheck;
 use App\Dto\TestRequestData;
 use App\Entity\CapturedRequest;
 use App\Entity\Endpoint;
+use App\Enum\HttpMethodEnum;
 use App\Form\TestRequestType;
 use App\Repository\CapturedRequestRepository;
 use App\Repository\EndpointRepository;
-use App\Repository\HmacConfigurationRepository;
 use App\Repository\ReplayRepository;
+use App\Service\CapturedRequest\CapturedRequestHmacChecker;
 use App\Service\CapturedRequest\CapturedRequestPresenter;
 use App\Service\CapturedRequest\TestRequestSender;
 use App\Service\CapturedRequest\WebhookCaptureService;
-use App\Service\Hmac\HmacValidator;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Listing\QueryFilterParser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,11 +29,6 @@ final class CapturedRequestController extends AbstractController
     /**
      * @var list<string>
      */
-    private const array FILTER_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
-
-    /**
-     * @var list<string>
-     */
     private const array TABS = ['body', 'overview', 'headers', 'query', 'hmac'];
 
     #[Route('', name: 'app_captured_request_index', methods: ['GET'])]
@@ -42,13 +36,14 @@ final class CapturedRequestController extends AbstractController
         Request $request,
         CapturedRequestRepository $capturedRequestRepository,
         EndpointRepository $endpointRepository,
+        QueryFilterParser $queryFilterParser,
     ): Response {
         $endpointFilter = $request->query->getString('endpoint');
         $endpoint = Uuid::isValid($endpointFilter)
             ? $endpointRepository->find(Uuid::fromString($endpointFilter))
             : null;
 
-        $list = $this->paginate($request, $capturedRequestRepository, $endpoint, 20);
+        $list = $this->paginate($request, $capturedRequestRepository, $endpoint, 20, $queryFilterParser);
         $paginationParams = $list['paginationParams'];
 
         if (null !== $endpoint) {
@@ -139,8 +134,8 @@ final class CapturedRequestController extends AbstractController
         CapturedRequestRepository $capturedRequestRepository,
         CapturedRequestPresenter $presenter,
         ReplayRepository $replayRepository,
-        HmacConfigurationRepository $hmacConfigurationRepository,
-        HmacValidator $hmacValidator,
+        CapturedRequestHmacChecker $hmacChecker,
+        QueryFilterParser $queryFilterParser,
     ): Response {
         $endpoint = $capturedRequest->getEndpoint();
 
@@ -154,18 +149,11 @@ final class CapturedRequestController extends AbstractController
             $tab = 'body';
         }
 
-        $hmacChecks = [];
+        $hmacChecks = 'hmac' === $tab
+            ? $hmacChecker->checkAll($capturedRequest, $endpoint)
+            : [];
 
-        if ('hmac' === $tab) {
-            foreach ($hmacConfigurationRepository->findByEndpoint($endpoint) as $configuration) {
-                $hmacChecks[] = new HmacValidationCheck(
-                    $configuration,
-                    $hmacValidator->validate($capturedRequest, $configuration),
-                );
-            }
-        }
-
-        $list = $this->paginate($request, $capturedRequestRepository, $endpoint, 10);
+        $list = $this->paginate($request, $capturedRequestRepository, $endpoint, 10, $queryFilterParser);
         $webhookUrl = $this->generateUrl(
             'app_webhook_receive',
             ['id' => $endpoint->getId()],
@@ -194,7 +182,7 @@ final class CapturedRequestController extends AbstractController
     public function delete(
         Request $request,
         CapturedRequest $capturedRequest,
-        EntityManagerInterface $entityManager,
+        CapturedRequestRepository $capturedRequestRepository,
     ): Response {
         $token = $request->getPayload()->getString('_token');
 
@@ -204,8 +192,7 @@ final class CapturedRequestController extends AbstractController
 
         $endpoint = $capturedRequest->getEndpoint();
 
-        $entityManager->remove($capturedRequest);
-        $entityManager->flush();
+        $capturedRequestRepository->remove($capturedRequest, true);
 
         $this->addFlash('success', 'La requête a été supprimée.');
 
@@ -292,16 +279,14 @@ final class CapturedRequestController extends AbstractController
         CapturedRequestRepository $capturedRequestRepository,
         ?Endpoint $endpoint,
         int $perPage,
+        QueryFilterParser $queryFilterParser,
     ): array {
         $search = trim($request->query->getString('q'));
-        $method = strtoupper(trim($request->query->getString('method')));
+        $methodEnum = HttpMethodEnum::fromQueryValue($request->query->getString('method'));
+        $method = null !== $methodEnum ? $methodEnum->value : '';
         $dateValue = trim($request->query->getString('date'));
-        $date = $this->parseDate($dateValue);
-        $page = max(1, $request->query->getInt('page', 1));
-
-        if (!in_array($method, self::FILTER_METHODS, true)) {
-            $method = '';
-        }
+        $date = $queryFilterParser->date($dateValue);
+        $page = $queryFilterParser->page($request);
 
         if (null === $date) {
             $dateValue = '';
@@ -333,27 +318,6 @@ final class CapturedRequestController extends AbstractController
                 static fn (string $value): bool => '' !== $value,
             ),
         ];
-    }
-
-    private function parseDate(string $value): ?\DateTimeImmutable
-    {
-        if (1 !== preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return null;
-        }
-
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        if (!$date instanceof \DateTimeImmutable) {
-            return null;
-        }
-
-        $errors = \DateTimeImmutable::getLastErrors();
-
-        if (false !== $errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
-            return null;
-        }
-
-        return $date;
     }
 
     /**

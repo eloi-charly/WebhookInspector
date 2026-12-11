@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Dto\ReplayData;
 use App\Entity\CapturedRequest;
+use App\Enum\HttpMethodEnum;
 use App\Repository\CapturedRequestRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -15,11 +16,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class ReplayType extends AbstractType
 {
-    /**
-     * @var list<string>
-     */
-    private const array METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
-
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         if ($options['show_source']) {
@@ -46,7 +42,7 @@ final class ReplayType extends AbstractType
         $builder
             ->add('method', ChoiceType::class, [
                 'label' => 'Méthode',
-                'choices' => array_combine(self::METHODS, self::METHODS),
+                'choices' => array_combine(HttpMethodEnum::values(), HttpMethodEnum::values()),
                 // '' plutôt que null : ReplayData::$method est un string typé,
                 // sinon une soumission vide lève InvalidTypeException (500).
                 'empty_data' => '',

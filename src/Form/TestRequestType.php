@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Dto\TestRequestData;
 use App\Entity\Endpoint;
+use App\Enum\HttpMethodEnum;
 use App\Repository\EndpointRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -15,17 +16,12 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class TestRequestType extends AbstractType
 {
-    /**
-     * @var list<string>
-     */
-    private const array METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
-
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
             ->add('method', ChoiceType::class, [
                 'label' => 'Méthode',
-                'choices' => array_combine(self::METHODS, self::METHODS),
+                'choices' => array_combine(HttpMethodEnum::values(), HttpMethodEnum::values()),
                 'attr' => ['class' => 'app-input'],
                 'row_attr' => ['class' => 'app-field'],
             ])

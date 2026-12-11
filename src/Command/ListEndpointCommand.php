@@ -11,9 +11,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'list-endpoint',
-    description: 'List all endpoints',
+    description: 'Lister tous les endpoints',
 )]
-class ListEndpointCommand
+final class ListEndpointCommand
 {
     public function __construct(
         private readonly EndpointService $endpointService,
@@ -22,8 +22,8 @@ class ListEndpointCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument('Argument description')] string $arg = '',
-        #[Option('Option description')] bool $enable = false,
+        #[Argument('Argument optionnel, conservé pour compatibilité (ignoré)')] string $arg = '',
+        #[Option('Option conservée pour compatibilité (ignorée)')] bool $enable = false,
     ): int {
         $endpoints = $this->endpointService->getAllEndpoints();
 

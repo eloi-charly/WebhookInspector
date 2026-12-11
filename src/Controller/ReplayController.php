@@ -5,10 +5,12 @@ namespace App\Controller;
 use App\Dto\ReplayData;
 use App\Entity\CapturedRequest;
 use App\Entity\Replay;
+use App\Enum\HttpMethodEnum;
 use App\Form\ReplayType;
 use App\Repository\CapturedRequestRepository;
 use App\Repository\ReplayRepository;
 use App\Service\CapturedRequest\WebhookCaptureService;
+use App\Service\Listing\QueryFilterParser;
 use App\Service\Replay\ReplayDataFactory;
 use App\Service\Replay\ReplayPresenter;
 use App\Service\Replay\ReplayService;
@@ -26,11 +28,6 @@ final class ReplayController extends AbstractController
     /**
      * @var list<string>
      */
-    private const array METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
-
-    /**
-     * @var list<string>
-     */
     private const array RESULTS = ['success', 'http_error', 'failed', 'ssrf'];
 
     #[Route('', name: 'app_replay_index', methods: ['GET'])]
@@ -38,6 +35,7 @@ final class ReplayController extends AbstractController
         Request $request,
         ReplayRepository $replayRepository,
         CapturedRequestRepository $capturedRequestRepository,
+        QueryFilterParser $queryFilterParser,
     ): Response {
         $filterRequest = null;
         $requestId = $request->query->getString('request');
@@ -50,7 +48,7 @@ final class ReplayController extends AbstractController
             }
         }
 
-        $list = $this->paginate($request, $replayRepository, $filterRequest, 20);
+        $list = $this->paginate($request, $replayRepository, $filterRequest, 20, $queryFilterParser);
         $paginationParams = $list['paginationParams'];
 
         if (null !== $filterRequest) {
@@ -246,17 +244,15 @@ final class ReplayController extends AbstractController
         ReplayRepository $replayRepository,
         ?CapturedRequest $capturedRequest,
         int $perPage,
+        QueryFilterParser $queryFilterParser,
     ): array {
         $search = trim($request->query->getString('q'));
-        $method = strtoupper(trim($request->query->getString('method')));
+        $methodEnum = HttpMethodEnum::fromQueryValue($request->query->getString('method'));
+        $method = null !== $methodEnum ? $methodEnum->value : '';
         $result = trim($request->query->getString('result'));
         $dateValue = trim($request->query->getString('date'));
-        $date = $this->parseDate($dateValue);
-        $page = max(1, $request->query->getInt('page', 1));
-
-        if (!in_array($method, self::METHODS, true)) {
-            $method = '';
-        }
+        $date = $queryFilterParser->date($dateValue);
+        $page = $queryFilterParser->page($request);
 
         if (!in_array($result, self::RESULTS, true)) {
             $result = '';
@@ -294,26 +290,5 @@ final class ReplayController extends AbstractController
                 static fn (string $value): bool => '' !== $value,
             ),
         ];
-    }
-
-    private function parseDate(string $value): ?\DateTimeImmutable
-    {
-        if (1 !== preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return null;
-        }
-
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        if (!$date instanceof \DateTimeImmutable) {
-            return null;
-        }
-
-        $errors = \DateTimeImmutable::getLastErrors();
-
-        if (false !== $errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
-            return null;
-        }
-
-        return $date;
     }
 }
