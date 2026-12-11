@@ -5,7 +5,7 @@ namespace App\Service\Endpoint;
 use App\Entity\Endpoint;
 use App\Repository\EndpointRepository;
 
-readonly class EndpointService
+final readonly class EndpointService
 {
     public function __construct(
         private EndpointRepository $endpointRepository,
@@ -13,11 +13,11 @@ readonly class EndpointService
     }
 
     /**
-     * Get all endpoints.
+     * Retourne tous les endpoints.
      *
-     * @return Endpoint[]
+     * @return list<Endpoint>
      */
-    public function getAllEndpoints()
+    public function getAllEndpoints(): array
     {
         return $this->endpointRepository->findBy([]);
     }
