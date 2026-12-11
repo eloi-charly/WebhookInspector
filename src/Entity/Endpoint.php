@@ -125,6 +125,17 @@ class Endpoint
         return $this;
     }
 
+    public function toggleStatus(): static
+    {
+        if (EndpointStatusEnum::ACTIVE === $this->status) {
+            $this->status = EndpointStatusEnum::DISABLED;
+        } elseif (EndpointStatusEnum::DISABLED === $this->status) {
+            $this->status = EndpointStatusEnum::ACTIVE;
+        }
+
+        return $this;
+    }
+
     public function getAllowedMethods(): EndpointAllowedMethodsEnum
     {
         return $this->allowedMethods;

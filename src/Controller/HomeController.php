@@ -4,10 +4,9 @@ namespace App\Controller;
 
 use App\Entity\Endpoint;
 use App\Enum\EndpointLifetimeEnum;
-use App\Enum\EndpointStatusEnum;
 use App\Form\QuickEndpointType;
 use App\Repository\EndpointRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Endpoint\EndpointCreator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +18,7 @@ final class HomeController extends AbstractController
     #[Route('/', name: 'app_home', methods: ['GET', 'POST'])]
     public function __invoke(
         Request $request,
-        EntityManagerInterface $entityManager,
+        EndpointCreator $endpointCreator,
         EndpointRepository $endpointRepository,
     ): Response {
         $endpoint = new Endpoint();
@@ -31,13 +30,7 @@ final class HomeController extends AbstractController
             $lifetime = $form->get('lifetime')->getData();
             $now = new \DateTimeImmutable();
 
-            $endpoint
-                ->setCreatedAt($now)
-                ->setExpiresAt($lifetime->expiresAt($now))
-                ->setStatus(EndpointStatusEnum::ACTIVE);
-
-            $entityManager->persist($endpoint);
-            $entityManager->flush();
+            $endpointCreator->create($endpoint, $lifetime, $now);
 
             return $this->redirectToRoute('app_home', [
                 'created' => $endpoint->getId(),

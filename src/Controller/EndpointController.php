@@ -4,13 +4,12 @@ namespace App\Controller;
 
 use App\Entity\Endpoint;
 use App\Enum\EndpointLifetimeEnum;
-use App\Enum\EndpointStatusEnum;
 use App\Form\CreateEndpointType;
 use App\Form\EndpointType;
 use App\Repository\CapturedRequestRepository;
 use App\Repository\EndpointRepository;
 use App\Repository\HmacConfigurationRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Endpoint\EndpointCreator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +30,7 @@ final class EndpointController extends AbstractController
     #[Route('/new', name: 'app_endpoint_new', methods: ['GET', 'POST'])]
     public function new(
         Request $request,
-        EntityManagerInterface $entityManager,
+        EndpointCreator $endpointCreator,
         EndpointRepository $endpointRepository,
     ): Response {
         $endpoint = new Endpoint();
@@ -41,14 +40,8 @@ final class EndpointController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var EndpointLifetimeEnum $lifetime */
             $lifetime = $form->get('lifetime')->getData();
-            $now = new \DateTimeImmutable();
 
-            $endpoint->setCreatedAt($now);
-            $endpoint->setExpiresAt($lifetime->expiresAt($now));
-            $endpoint->setStatus(EndpointStatusEnum::ACTIVE);
-
-            $entityManager->persist($endpoint);
-            $entityManager->flush();
+            $endpointCreator->create($endpoint, $lifetime, new \DateTimeImmutable());
 
             return $this->redirectToRoute('app_endpoint_new', [
                 'created' => $endpoint->getId(),
@@ -105,19 +98,14 @@ final class EndpointController extends AbstractController
     }
 
     #[Route('/{id}/toggle', name: 'app_endpoint_toggle', methods: ['POST'])]
-    public function toggle(Request $request, Endpoint $endpoint, EntityManagerInterface $entityManager): Response
+    public function toggle(Request $request, Endpoint $endpoint, EndpointRepository $endpointRepository): Response
     {
         if (!$this->isCsrfTokenValid('toggle'.$endpoint->getId(), $request->getPayload()->getString('_token'))) {
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
 
-        if (EndpointStatusEnum::ACTIVE === $endpoint->getStatus()) {
-            $endpoint->setStatus(EndpointStatusEnum::DISABLED);
-        } elseif (EndpointStatusEnum::DISABLED === $endpoint->getStatus()) {
-            $endpoint->setStatus(EndpointStatusEnum::ACTIVE);
-        }
-
-        $entityManager->flush();
+        $endpoint->toggleStatus();
+        $endpointRepository->save($endpoint, true);
 
         return $this->redirectToRoute('app_endpoint_show', [
             'id' => $endpoint->getId(),
@@ -125,13 +113,13 @@ final class EndpointController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_endpoint_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Endpoint $endpoint, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Endpoint $endpoint, EndpointRepository $endpointRepository): Response
     {
         $form = $this->createForm(EndpointType::class, $endpoint);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
+            $endpointRepository->save($endpoint, true);
 
             return $this->redirectToRoute('app_endpoint_show', [
                 'id' => $endpoint->getId(),
@@ -145,11 +133,10 @@ final class EndpointController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_endpoint_delete', methods: ['POST'])]
-    public function delete(Request $request, Endpoint $endpoint, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Endpoint $endpoint, EndpointRepository $endpointRepository): Response
     {
         if ($this->isCsrfTokenValid('delete'.$endpoint->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($endpoint);
-            $entityManager->flush();
+            $endpointRepository->remove($endpoint, true);
         }
 
         return $this->redirectToRoute('app_endpoint_index', [], Response::HTTP_SEE_OTHER);
